@@ -113,6 +113,8 @@ footer{padding-block:32px 40px;font-size:.85rem;color:var(--muted);text-align:ce
   .hero-grid{grid-template-columns:1fr;gap:40px}
   .hero-copy{text-align:center}
   .hero-copy .cta{justify-content:center}
+  .hero-copy .signup{margin-inline:auto;justify-content:center}
+  .hero-copy .signup-msg{text-align:center}
   .demo{justify-self:center}
 }
 @media (max-width:720px){
@@ -189,26 +191,40 @@ main,footer,.in{position:relative;z-index:1}
 @media (max-width:860px){.plan{display:none}}
 
 
-/* the waitlist form */
-.join{display:grid;gap:14px;max-width:420px;margin:28px auto 0;text-align:left}
-.join label{display:grid;gap:6px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--bluetext)}
-.join input[type=text],.join input[type=email]{font:400 16px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;letter-spacing:0;text-transform:none}
-.join input:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:transparent}
-.join .tick{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--muted)}
-.join .tick input{accent-color:#C9A55C;width:16px;height:16px}
-.join button{margin-top:6px}
-.join-msg{min-height:1.4em;font:500 13px var(--mono);color:var(--muted);text-align:center}
-.join.done label,.join.done button{display:none}
-.join.done .join-msg{color:var(--brass);font-size:15px}
+/* the waitlist: one email field and a submit, right there */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.signup{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;max-width:520px}
+.center .signup{margin-inline:auto;justify-content:center}
+.signup input[type=email]{flex:1 1 240px;min-width:0;min-height:50px;font:400 15px var(--mono);color:var(--ink);background:var(--surface);border:1px solid rgba(143,176,214,.6);border-radius:999px;padding:0 20px}
+.signup input::placeholder{color:var(--muted)}
+.signup input:focus{outline:2px solid var(--brass);outline-offset:2px;border-color:transparent}
+.signup-msg{flex-basis:100%;min-height:1.3em;margin:0;font:500 12.5px var(--mono);color:var(--muted)}
+.center .signup-msg{text-align:center}
+.signup.done input,.signup.done button{display:none}
+.signup.done .signup-msg{color:var(--brass);font-size:15px}
 
+/* the hero is a blueprint again: the grid, with the HQ's plan drawn on it */
+.hero{background-image:linear-gradient(var(--blue) 1px,transparent 1px),linear-gradient(90deg,var(--blue) 1px,transparent 1px),linear-gradient(var(--blue2) 1px,transparent 1px),linear-gradient(90deg,var(--blue2) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px;background-position:-1px -1px}
 /* the HQ, drawn as a blueprint along the bottom of the hero */
-.hq{position:absolute;left:0;right:0;bottom:0;width:100%;height:min(300px,34vw);z-index:0;pointer-events:none;opacity:.55}
+.hq{position:absolute;left:0;right:0;bottom:0;width:100%;height:min(300px,34vw);z-index:0;pointer-events:none;opacity:.7}
 .hq .l{fill:none;stroke:#8FB0D6;stroke-width:1}
 .hq .f{fill:none;stroke:#8FB0D6;stroke-width:.6;opacity:.5}
 .hq .w{fill:none;stroke:#8FB0D6;stroke-width:1;stroke-dasharray:10 8;opacity:.6}
 .hq .b{fill:#C9A55C}
 .hq text{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.14em;fill:#8FB0D6}
+.hq text.dim{opacity:.55}
+.hq .bg{stroke:var(--bg);stroke-width:3}
 @media (max-width:860px){.hq{display:none}}
+
+/* try the demo: beside the phone on wide screens, above it otherwise */
+.try{order:-1;white-space:nowrap;display:grid;gap:4px;justify-items:center;background:none;border:0;cursor:pointer;color:var(--brass);font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px}
+.try small{font:500 10.5px var(--mono);letter-spacing:.06em;text-transform:none;color:var(--muted)}
+.try span::before{content:"\2193  "}
+@media (min-width:1320px){
+  .try{position:absolute;left:calc(100% + 56px);top:280px;width:max-content;justify-items:start;text-align:left}
+  .try span::before{content:"\2190  "}
+}
+.try:hover span,.try:focus-visible span{text-decoration:underline;text-underline-offset:4px}
 </style>
 </head>
 <body>
@@ -221,18 +237,25 @@ main,footer,.in{position:relative;z-index:1}
 <div class="in">
   <header class="nav">
     <a class="wordmark" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12" fill="none" stroke="#F1EEE7" stroke-opacity=".25" stroke-width="4"/><path d="M16 4a12 12 0 0 1 12 12" fill="none" stroke="#C9A55C" stroke-width="4" stroke-linecap="round"/></svg>Spectrum</a>
-    <a class="btn primary small" href="#join">Join the waitlist</a>
+    <a class="btn primary small" href="#hero-email">Join the waitlist</a>
   </header>
 </div>
 
 <main>
-  <section class="hero"><svg class="hq" viewBox="0 0 1440 300" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><line class="l" x1="0" y1="240" x2="1440" y2="240"/><path class="w" d="M0 262 H1440 M60 282 H1380"/><rect class="l" x="100" y="180" width="80" height="60"/><line class="f" x1="106" y1="196" x2="174" y2="196"/><line class="f" x1="106" y1="210" x2="174" y2="210"/><line class="f" x1="106" y1="224" x2="174" y2="224"/><line class="f" x1="120" y1="186" x2="120" y2="236"/><line class="f" x1="140" y1="186" x2="140" y2="236"/><line class="f" x1="160" y1="186" x2="160" y2="236"/><rect class="l" x="180" y="140" width="80" height="100"/><line class="f" x1="186" y1="156" x2="254" y2="156"/><line class="f" x1="186" y1="170" x2="254" y2="170"/><line class="f" x1="186" y1="184" x2="254" y2="184"/><line class="f" x1="186" y1="198" x2="254" y2="198"/><line class="f" x1="186" y1="212" x2="254" y2="212"/><line class="f" x1="186" y1="226" x2="254" y2="226"/><line class="f" x1="200" y1="146" x2="200" y2="236"/><line class="f" x1="220" y1="146" x2="220" y2="236"/><line class="f" x1="240" y1="146" x2="240" y2="236"/><rect class="l" x="260" y="100" width="80" height="140"/><line class="f" x1="266" y1="116" x2="334" y2="116"/><line class="f" x1="266" y1="130" x2="334" y2="130"/><line class="f" x1="266" y1="144" x2="334" y2="144"/><line class="f" x1="266" y1="158" x2="334" y2="158"/><line class="f" x1="266" y1="172" x2="334" y2="172"/><line class="f" x1="266" y1="186" x2="334" y2="186"/><line class="f" x1="266" y1="200" x2="334" y2="200"/><line class="f" x1="266" y1="214" x2="334" y2="214"/><line class="f" x1="266" y1="228" x2="334" y2="228"/><line class="f" x1="280" y1="106" x2="280" y2="236"/><line class="f" x1="300" y1="106" x2="300" y2="236"/><line class="f" x1="320" y1="106" x2="320" y2="236"/><rect class="l" x="340" y="60" width="140" height="180"/><line class="f" x1="346" y1="76" x2="474" y2="76"/><line class="f" x1="346" y1="90" x2="474" y2="90"/><line class="f" x1="346" y1="104" x2="474" y2="104"/><line class="f" x1="346" y1="118" x2="474" y2="118"/><line class="f" x1="346" y1="132" x2="474" y2="132"/><line class="f" x1="346" y1="146" x2="474" y2="146"/><line class="f" x1="346" y1="160" x2="474" y2="160"/><line class="f" x1="346" y1="174" x2="474" y2="174"/><line class="f" x1="346" y1="188" x2="474" y2="188"/><line class="f" x1="346" y1="202" x2="474" y2="202"/><line class="f" x1="346" y1="216" x2="474" y2="216"/><line class="f" x1="346" y1="230" x2="474" y2="230"/><line class="f" x1="360" y1="66" x2="360" y2="236"/><line class="f" x1="380" y1="66" x2="380" y2="236"/><line class="f" x1="400" y1="66" x2="400" y2="236"/><line class="f" x1="420" y1="66" x2="420" y2="236"/><line class="f" x1="440" y1="66" x2="440" y2="236"/><line class="f" x1="460" y1="66" x2="460" y2="236"/><rect class="l" x="480" y="100" width="80" height="140"/><line class="f" x1="486" y1="116" x2="554" y2="116"/><line class="f" x1="486" y1="130" x2="554" y2="130"/><line class="f" x1="486" y1="144" x2="554" y2="144"/><line class="f" x1="486" y1="158" x2="554" y2="158"/><line class="f" x1="486" y1="172" x2="554" y2="172"/><line class="f" x1="486" y1="186" x2="554" y2="186"/><line class="f" x1="486" y1="200" x2="554" y2="200"/><line class="f" x1="486" y1="214" x2="554" y2="214"/><line class="f" x1="486" y1="228" x2="554" y2="228"/><line class="f" x1="500" y1="106" x2="500" y2="236"/><line class="f" x1="520" y1="106" x2="520" y2="236"/><line class="f" x1="540" y1="106" x2="540" y2="236"/><rect class="l" x="560" y="140" width="80" height="100"/><line class="f" x1="566" y1="156" x2="634" y2="156"/><line class="f" x1="566" y1="170" x2="634" y2="170"/><line class="f" x1="566" y1="184" x2="634" y2="184"/><line class="f" x1="566" y1="198" x2="634" y2="198"/><line class="f" x1="566" y1="212" x2="634" y2="212"/><line class="f" x1="566" y1="226" x2="634" y2="226"/><line class="f" x1="580" y1="146" x2="580" y2="236"/><line class="f" x1="600" y1="146" x2="600" y2="236"/><line class="f" x1="620" y1="146" x2="620" y2="236"/><rect class="l" x="640" y="180" width="80" height="60"/><line class="f" x1="646" y1="196" x2="714" y2="196"/><line class="f" x1="646" y1="210" x2="714" y2="210"/><line class="f" x1="646" y1="224" x2="714" y2="224"/><line class="f" x1="660" y1="186" x2="660" y2="236"/><line class="f" x1="680" y1="186" x2="680" y2="236"/><line class="f" x1="700" y1="186" x2="700" y2="236"/><rect class="l" x="362" y="38" width="28" height="22"/><rect class="l" x="430" y="38" width="28" height="22"/><circle class="b" cx="410" cy="49" r="3"/><path class="l" d="M740 60 V240 M734 60 h12 M734 240 h12"/><text x="754" y="154">60 M</text><text x="100" y="256">SPECTRUM HQ · RIVER ELEVATION · LONDON</text></svg><div class="in hero-grid">
+  <section class="hero"><svg class="hq" viewBox="0 0 1440 300" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><rect class="l" x="100" y="40" width="620" height="200"/><rect class="f" x="105" y="45" width="610" height="190"/><line class="l" x1="100" y1="140" x2="170" y2="140"/><line class="l" x1="200" y1="140" x2="330" y2="140"/><line class="l" x1="360" y1="140" x2="450" y2="140"/><line class="l" x1="480" y1="140" x2="560" y2="140"/><line class="l" x1="100" y1="170" x2="150" y2="170"/><line class="l" x1="180" y1="170" x2="300" y2="170"/><line class="l" x1="330" y1="170" x2="440" y2="170"/><line class="l" x1="470" y1="170" x2="560" y2="170"/><line class="l" x1="300" y1="40" x2="300" y2="140"/><line class="l" x1="420" y1="40" x2="420" y2="140"/><line class="l" x1="560" y1="40" x2="560" y2="240"/><line class="l" x1="260" y1="170" x2="260" y2="240"/><line class="l" x1="420" y1="170" x2="420" y2="240"/><line class="l" x1="480" y1="170" x2="480" y2="240"/><path class="f" d="M170 140 A30 30 0 0 0 200 110"/><path class="f" d="M330 140 A30 30 0 0 0 360 110"/><path class="f" d="M450 140 A30 30 0 0 0 480 110"/><path class="f" d="M150 170 A30 30 0 0 1 180 200"/><path class="f" d="M300 170 A30 30 0 0 1 330 200"/><path class="f" d="M440 170 A30 30 0 0 1 470 200"/><path class="f" d="M560 150 A20 20 0 0 1 580 170"/><line class="bg" x1="560" y1="150" x2="560" y2="170"/><line class="f" x1="424" y1="178" x2="476" y2="178"/><line class="f" x1="424" y1="186" x2="476" y2="186"/><line class="f" x1="424" y1="194" x2="476" y2="194"/><line class="f" x1="424" y1="202" x2="476" y2="202"/><line class="f" x1="424" y1="210" x2="476" y2="210"/><line class="f" x1="424" y1="218" x2="476" y2="218"/><line class="f" x1="424" y1="226" x2="476" y2="226"/><line class="f" x1="424" y1="234" x2="476" y2="234"/><path class="f" d="M484 174 L556 236 M556 174 L484 236"/><rect class="f" x="600" y="110" width="80" height="60" rx="30"/><text x="200" y="95" text-anchor="middle">BRIEFING ROOM</text><text x="360" y="95" text-anchor="middle">MUM'S OFFICE</text><text x="490" y="95" text-anchor="middle">COMMS</text><text x="640" y="80" text-anchor="middle">SITUATION ROOM</text><text x="180" y="210" text-anchor="middle">ARCHIVE</text><text x="340" y="210" text-anchor="middle">CANTEEN</text><text x="450" y="250" text-anchor="middle">STAIRS</text><text x="520" y="250" text-anchor="middle">LIFT</text><text x="330" y="160" text-anchor="middle" class="dim">CORRIDOR</text><circle class="b" cx="360" cy="112" r="3.5"/><path class="l" d="M100 24 H720 M100 18 v12 M720 18 v12"/><text x="410" y="16" text-anchor="middle">62 M</text><path class="l" d="M740 40 V240 M734 40 h12 M734 240 h12"/><text x="752" y="144">20 M</text><path class="l" d="M800 92 L812 60 L824 92 L812 84 Z"/><text x="812" y="108" text-anchor="middle">N</text><text x="100" y="276">SPECTRUM HQ · LEVEL -2 · OPERATIONS</text></svg><div class="in hero-grid">
     <div class="hero-copy">
       <h1>Your to-do list.<br><span class="gold">Now a mission.</span></h1>
       <p class="lede">Tell Mum the one thing you can't miss today. She'll remind you, and if it's still not done, she'll ring you and stay on the line until it is.</p>
-      <div class="cta"><a class="btn primary" href="#join">Join the waitlist</a></div>
+      <form class="signup" action="/api/forms/access" method="post" novalidate>
+        <input type="hidden" name="app" value="spectrum">
+        <label class="sr" for="hero-email">Email</label>
+        <input id="hero-email" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com">
+        <button class="btn primary" type="submit">Join the waitlist</button>
+        <p class="signup-msg" role="status" aria-live="polite"></p>
+      </form>
     </div>
     <div class="demo" id="example" aria-roledescription="carousel" aria-label="One mission in the app, screen by screen">
+      <button class="try" id="try" type="button"><span>Try the demo</span><small>Tap through one mission</small></button>
       <div class="phone" id="phone"></div>
       <div class="annot" aria-hidden="true"><svg viewBox="0 0 600 700" data-for="brief"><text class="t" x="212" y="135" text-anchor="end"><tspan class="k">A</tspan>  SECURE LINE</text><path class="ln dash" d="M220 131 H244 L263 131"/><circle class="dot" cx="267" cy="131" r="3"/><text class="t" x="212" y="206" text-anchor="end"><tspan class="k">B</tspan>  MUM'S LINE, IN HER VOICE</text><path class="ln dash" d="M220 202 H244 L263 202"/><circle class="dot" cx="267" cy="202" r="3"/><text class="t" x="212" y="305" text-anchor="end"><tspan class="k">C</tspan>  YOUR REPLY</text><path class="ln dash" d="M220 301 H244 L263 301"/><circle class="dot" cx="267" cy="301" r="3"/><text class="t" x="212" y="620" text-anchor="end"><tspan class="k">D</tspan>  TALK OR TYPE</text><path class="ln dash" d="M220 616 H244 L263 616"/><circle class="dot" cx="267" cy="616" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="file"><text class="t" x="212" y="197" text-anchor="end"><tspan class="k">A</tspan>  CODENAME FOR YOUR TASK</text><path class="ln dash" d="M220 193 H244 L263 193"/><circle class="dot" cx="267" cy="193" r="3"/><text class="t" x="212" y="357" text-anchor="end"><tspan class="k">B</tspan>  LATEST TIME TO START</text><path class="ln dash" d="M220 353 H244 L263 353"/><circle class="dot" cx="267" cy="353" r="3"/><text class="t" x="212" y="413" text-anchor="end"><tspan class="k">C</tspan>  WHAT COULD TRIP YOU UP</text><path class="ln dash" d="M220 409 H244 L263 409"/><circle class="dot" cx="267" cy="409" r="3"/><text class="t" x="212" y="613" text-anchor="end"><tspan class="k">D</tspan>  STARTS THE COUNTDOWN</text><path class="ln dash" d="M220 609 H244 L263 609"/><circle class="dot" cx="267" cy="609" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="mission"><text class="t" x="212" y="178" text-anchor="end"><tspan class="k">A</tspan>  LATEST TIME TO START</text><path class="ln dash" d="M220 174 H244 L380 174"/><circle class="dot" cx="384" cy="174" r="3"/><text class="t" x="212" y="281" text-anchor="end"><tspan class="k">B</tspan>  TIME LEFT TO GO</text><path class="ln dash" d="M220 277 H244 L263 277"/><circle class="dot" cx="267" cy="277" r="3"/><text class="t" x="212" y="434" text-anchor="end"><tspan class="k">C</tspan>  THE TASK, IN PLAIN WORDS</text><path class="ln dash" d="M220 430 H244 L263 430"/><circle class="dot" cx="267" cy="430" r="3"/><text class="t" x="212" y="585" text-anchor="end"><tspan class="k">D</tspan>  YOUR SLOT, IN THE CALENDAR</text><path class="ln dash" d="M220 581 H244 L263 581"/><circle class="dot" cx="267" cy="581" r="3"/><text class="t" x="212" y="630" text-anchor="end"><tspan class="k">E</tspan>  DONE, CALL OR STAND DOWN</text><path class="ln dash" d="M220 626 H244 L263 622"/><circle class="dot" cx="267" cy="622" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="nudge"><text class="t" x="212" y="164" text-anchor="end"><tspan class="k">A</tspan>  PHONE LOCKED, APP CLOSED</text><path class="ln dash" d="M220 160 H244 L263 160"/><circle class="dot" cx="267" cy="160" r="3"/><text class="t" x="212" y="552" text-anchor="end"><tspan class="k">B</tspan>  MUM, IN ONE LINE</text><path class="ln dash" d="M220 548 H244 L263 548"/><circle class="dot" cx="267" cy="548" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="call"><text class="t" x="212" y="293" text-anchor="end"><tspan class="k">A</tspan>  MUM RINGS YOU</text><path class="ln dash" d="M220 289 H244 L263 289"/><circle class="dot" cx="267" cy="289" r="3"/><text class="t" x="212" y="461" text-anchor="end"><tspan class="k">B</tspan>  THE STAKES, CALMLY</text><path class="ln dash" d="M220 457 H244 L263 457"/><circle class="dot" cx="267" cy="457" r="3"/><text class="t" x="212" y="578" text-anchor="end"><tspan class="k">C</tspan>  ANSWER</text><path class="ln dash" d="M220 574 H244 L418 584"/><circle class="dot" cx="422" cy="584" r="3"/><text class="t" x="212" y="632" text-anchor="end"><tspan class="k">D</tspan>  LATER, NO SHAME</text><path class="ln dash" d="M220 628 H244 L298 584"/><circle class="dot" cx="302" cy="584" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="live"><text class="t" x="212" y="135" text-anchor="end"><tspan class="k">A</tspan>  SHE STAYS ON</text><path class="ln dash" d="M220 131 H244 L263 131"/><circle class="dot" cx="267" cy="131" r="3"/><text class="t" x="212" y="355" text-anchor="end"><tspan class="k">B</tspan>  SHE SPOTS THE TRAP</text><path class="ln dash" d="M220 351 H244 L263 351"/><circle class="dot" cx="267" cy="351" r="3"/><text class="t" x="212" y="620" text-anchor="end"><tspan class="k">C</tspan>  TALK OR TYPE</text><path class="ln dash" d="M220 616 H244 L263 616"/><circle class="dot" cx="267" cy="616" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="report"><text class="t" x="212" y="285" text-anchor="end"><tspan class="k">A</tspan>  THE RING CLOSES</text><path class="ln dash" d="M220 281 H244 L263 281"/><circle class="dot" cx="267" cy="281" r="3"/><text class="t" x="212" y="489" text-anchor="end"><tspan class="k">B</tspan>  TIME TO SPARE</text><path class="ln dash" d="M220 485 H244 L263 489"/><circle class="dot" cx="267" cy="489" r="3"/><text class="t" x="212" y="542" text-anchor="end"><tspan class="k">C</tspan>  MUM'S VERDICT</text><path class="ln dash" d="M220 538 H244 L263 534"/><circle class="dot" cx="267" cy="534" r="3"/><text class="t" x="212" y="619" text-anchor="end"><tspan class="k">D</tspan>  BRIEF THE NEXT ONE</text><path class="ln dash" d="M220 615 H244 L263 615"/><circle class="dot" cx="267" cy="615" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg></div>
       <div class="cap" id="cap" aria-live="polite"></div>
@@ -298,15 +321,14 @@ main,footer,.in{position:relative;z-index:1}
   <section class="sec get center" id="join"><div class="in narrow">
     <p class="code center">Recruitment</p>
     <h2 style="margin-top:10px">Join the waitlist.</h2>
-    <p class="lede">Spectrum is in training. Leave your name and we'll call you up when it's ready, Android first.</p>
-    <form class="join" id="join-form" action="/api/forms/access" method="post" novalidate>
-      <input type="hidden" name="app" value="spectrum">
-      <label for="join-name">Your name<input id="join-name" type="text" name="name" required maxlength="200" autocomplete="name"></label>
-      <label for="join-email">Email<input id="join-email" type="email" name="email" required maxlength="254" autocomplete="email"></label>
-      <label class="tick" for="join-news"><input id="join-news" type="checkbox" name="newsletter" value="yes"><span>Send me the 40 for 40 newsletter too.</span></label>
-      <button class="btn primary" type="submit">Join the waitlist</button>
-      <p class="join-msg" id="join-msg" role="status" aria-live="polite"></p>
-    </form>
+    <p class="lede">Spectrum is in training. Leave your email and we'll call you up when it's ready, Android first.</p>
+    <form class="signup" action="/api/forms/access" method="post" novalidate>
+        <input type="hidden" name="app" value="spectrum">
+        <label class="sr" for="join-email">Email</label>
+        <input id="join-email" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="you@example.com">
+        <button class="btn primary" type="submit">Join the waitlist</button>
+        <p class="signup-msg" role="status" aria-live="polite"></p>
+      </form>
   </div></section>
 </main>
 
@@ -358,17 +380,21 @@ main,footer,.in{position:relative;z-index:1}
 </script>
 <script>
 (function(){
-  // Join the waitlist in place: the site saves it to the access list, tagged spectrum.
-  var f=document.getElementById("join-form"),msg=document.getElementById("join-msg");if(!f)return;
-  f.addEventListener("submit",function(e){
-    e.preventDefault();
-    var name=f.elements.name.value.trim(),email=f.elements.email.value.trim();
-    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent="We need your name and a working email.";return}
-    var btn=f.querySelector("button");btn.disabled=true;msg.textContent="Sending\u2026";
-    fetch(f.action,{method:"POST",body:new URLSearchParams(new FormData(f)),redirect:"manual"}).then(function(r){
-      if(r.ok||r.type==="opaqueredirect"||(r.status>=300&&r.status<400)){f.classList.add("done");msg.textContent="You're on the list, Agent. We'll be in touch."}
-      else throw new Error(r.status)
-    }).catch(function(){btn.disabled=false;msg.textContent="That didn't go through. Try again in a minute."});
+  // Join the waitlist in place: the site saves it to the access list, tagged
+  // spectrum. The site wants a name too, so we send the part before the @.
+  document.querySelectorAll("form.signup").forEach(function(f){
+    var msg=f.querySelector(".signup-msg"),btn=f.querySelector("button");
+    f.addEventListener("submit",function(e){
+      e.preventDefault();
+      var email=f.elements.email.value.trim();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent="That email doesn't look right.";f.elements.email.focus();return}
+      var body=new URLSearchParams(new FormData(f));body.set("name",email.split("@")[0].slice(0,200));
+      btn.disabled=true;msg.textContent="Sending\u2026";
+      fetch(f.action,{method:"POST",body:body,redirect:"manual"}).then(function(r){
+        if(r.ok||r.type==="opaqueredirect"||(r.status>=300&&r.status<400)){f.classList.add("done");msg.textContent="You're on the list, Agent. We'll be in touch."}
+        else throw new Error(r.status)
+      }).catch(function(){btn.disabled=false;msg.textContent="That didn't go through. Try again in a minute."});
+    });
   });
 })();
 </script>
@@ -381,6 +407,9 @@ main,footer,.in{position:relative;z-index:1}
     cap.innerHTML="";var t=document.createElement("span");t.className="code";t.textContent=S[i].time;var b=document.createElement("b");b.textContent=S[i].title;var c=document.createElement("span");c.className="dim";c.textContent=S[i].caption;cap.append(t,b,c);
     [].forEach.call(dots.children,function(d,k){d.setAttribute("aria-current",k===i?"true":"false")});prev.disabled=i===0;next.disabled=i===S.length-1;}
   prev.onclick=function(){go(i-1)};next.onclick=function(){go(i+1)};
+  // Try the demo, or tap the phone: step through, and loop back to the start.
+  function step(){go(i===S.length-1?0:i+1)}
+  document.getElementById("try").onclick=step;phone.style.cursor="pointer";phone.onclick=step;
   go(0);
 })();
 </script>
