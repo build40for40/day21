@@ -1,8 +1,13 @@
-# Day 21: Forgotten fuel refills
+# Day21
 
-Day 21 of 40 for 40, Monday 30 November 2026, built live on Twitch. Shared context for every repo lives in `../AGENTS.md`.
+Day 21 of 40 for 40, built live on Twitch on Monday 30 November 2026. The problem is "Forgotten fuel refills", from Alex. The app has no name yet, so the slug is `day21` everywhere until it does.
 
-**Status:** brainstorm. There's no form factor, no name and no code yet. Don't scaffold anything until the team decides what it's building.
+- **Form factor:** a Flutter phone app for Android and iOS. Setup, commands and CI are in `README.md`.
+- **Layout:** a monorepo. The Flutter app lives in `apps/mobile/` (run Flutter commands from there). `workers/api` is the Cloudflare Worker the app talks to, served at build40for40.com/day21/api (run its scripts from there with pnpm). CI workflows are filtered by path, so each runs only when its component changes.
+- **JavaScript and TypeScript dependencies:** pnpm, as one workspace. `pnpm-workspace.yaml` lists the packages (`workers/*`, `packages/*`), the only lockfile is the root `pnpm-lock.yaml`, and the pnpm version is pinned in the root `package.json`. Run `pnpm install` from the root and `pnpm --filter <package> add <dep>` to add a dependency. Never npm or yarn, and never a `package-lock.json`. A new dependency with an install script needs an entry under `allowBuilds` in `pnpm-workspace.yaml`.
+- **Tracking:** the Superthread `day21` board and the "Day 21 - plan & brief" page (https://app.superthread.com/40for40/page-189-day-21-plan--brief).
+
+Shared 40 for 40 context lives in `../AGENTS.md`.
 
 ## The problem
 
@@ -34,10 +39,36 @@ Taken from the Superthread page "Day 21 - definition":
 - **The key question** is how to make the urgent task the most urgent one, without making it so urgent that she drops everything else.
 - **It could go wider,** to other household tasks people forget.
 
-## Open
+## What we're building
 
-- Form factor: TBC
-- Name: TBC. The repo gets renamed once the app has one, and is served at `build40for40.com/<app>/`.
+Your to-do list becomes a mission. You brief an original handler on the one thing you can't miss in the next 24 hours, and the handler escalates as the deadline gets close: a check-in, then nudges, then a final mission call. In the final window the handler takes over the screen with a live voice call and stays in your ear until it's done. It's for the heavy end of ADHD, where normal reminders already fail, and it works for anything high stakes (fuel, school pickups, important papers), not just fuel.
+
+## How this repo works
+
+- **Keys stay on the server.** Model and API keys are Worker secrets (`.dev.vars` locally, Cloudflare secrets in production). Nothing secret ships in the app.
+- **One API base.** Every route lives under `/day21/api/v1`. The app reads its base from `lib/config.dart`, which defaults to production and takes `--dart-define=API_BASE=...` for local dev.
+- **Tests never reach the network.** The app's tests swap in `http`'s `MockClient`; the Worker's run in the Workers runtime through `@cloudflare/vitest-plugin`. App tests sit in `apps/mobile/test/`, mirroring `lib/`; Worker tests sit next to their source as `*.test.ts`.
+- **CI deploys the Worker.** Merging to `main` runs `.github/workflows/api-deploy.yml`.
+- **App ID:** `com.build40for40.day21` on both platforms, a placeholder until the app has a name. Confirm it before any store submission.
+- **Real hardware is checked on a phone.** Anything using the mic, notifications with the app closed, the full screen call or background work can only be proven on a device, so say in the PR what was tried on which phone. Phone screenshots that show someone's account never get committed.
+
+## Decided
+
+From the "Day 21 - plan & brief" page:
+
+- **Form factor:** a Flutter phone app from the kit's `templates/mobile-app` (the Sous stack). **Android first,** because an APK installs without a store. iOS through TestFlight later, if the Apple Developer account is ready.
+- **No Flutter web MVP.** Everything that makes this work is native: alarms with the app closed, the full screen call, the mic, the calendar, the camera.
+- **No Twilio or WhatsApp.** The "call" is a live voice session in the app that takes over the screen like an incoming call.
+- **No daily reset.** A mission starts when you brief it and lasts until its own deadline, at most 24 hours. One open at a time, and finishing one lets you brief the next straight away. No streaks, and **Stand down** ends a mission with no shame.
+- **Escalation runs on the phone** as local notifications (check-in, nudges, final mission call), so it works offline and with the app closed.
+- **Genre packs, all original:** spy, sci-fi ship AI, football manager, fantasy quest, each a swappable pack. No licensed IP and nothing commercial.
+
+## Still open
+
+- The name, and the four handler characters.
+- Whether the final window is 4 hours by default.
+- Whether TestFlight is realistic today.
+- Whether rate limits are enough without sign-in.
 
 ## Rules
 

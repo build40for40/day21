@@ -1,0 +1,42 @@
+name: API
+
+on:
+  pull_request:
+    paths:
+      - workers/api/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/api.yml
+  push:
+    branches: [main]
+    paths:
+      - workers/api/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/api.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: workers/api
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test

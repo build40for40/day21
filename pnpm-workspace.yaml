@@ -1,0 +1,7 @@
+packages:
+  - workers/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  workerd: true
