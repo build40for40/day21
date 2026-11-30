@@ -174,7 +174,7 @@ describe("toMessages", () => {
     expect(
       toMessages({
         messages: [
-          { role: "handler", text: "Juniper here." },
+          { role: "handler", text: "Wren here." },
           { role: "agent", text: "Hi" },
           { role: "agent", text: "I'm in the car" },
           { role: "handler", text: "Good. Engine on?" },
@@ -183,7 +183,7 @@ describe("toMessages", () => {
       }),
     ).toEqual([
       { role: "user", content: "[The call connects. You speak first.]" },
-      { role: "assistant", content: "Juniper here." },
+      { role: "assistant", content: "Wren here." },
       { role: "user", content: "Hi\nI'm in the car" },
       { role: "assistant", content: "Good. Engine on?" },
       { role: "user", content: "[The agent has gone quiet for a while. Check they're still with you and give one next step.]" },
