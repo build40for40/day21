@@ -216,6 +216,13 @@ h1.mission{font-size:clamp(2.4rem,5.4vw,4rem);line-height:1.05}
 .incidents b{font:500 11px/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
 .incidents .stamp{position:absolute;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%) rotate(-11deg);pointer-events:none;padding:10px 22px;border:3px solid rgba(180,72,60,.8);border-radius:6px;color:rgba(196,84,70,.9);font:600 clamp(1.1rem,3.4vw,1.7rem)/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;mix-blend-mode:screen;box-shadow:inset 0 0 0 2px rgba(180,72,60,.35)}
 @media (max-width:520px){.incidents li{grid-template-columns:1fr;gap:2px}}
+
+/* readability: brighter body text, and the grid fades to black behind the hero copy */
+:root{--muted:#B9B5AB}
+.lede{color:#D8D4CA;font-weight:500}
+.hero-copy{position:relative}
+.hero-copy::before{content:"";position:absolute;inset:-48px -72px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(11,11,12,.96) 0%,rgba(11,11,12,.88) 62%,rgba(11,11,12,0) 100%)}
+.signup input::placeholder{color:#8F8B82}
 </style>
 </head>
 <body>
