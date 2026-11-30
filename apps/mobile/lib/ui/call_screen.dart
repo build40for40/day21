@@ -291,7 +291,10 @@ class _CallScreenState extends State<CallScreen> {
                   '$_heading · ${countdown(elapsed)}',
                   key: const Key('call-heading'),
                   textAlign: TextAlign.center,
-                  style: Spectrum.file.copyWith(letterSpacing: 0.4),
+                  style: Spectrum.file.copyWith(
+                    letterSpacing: 0.4,
+                    color: Spectrum.blue,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(

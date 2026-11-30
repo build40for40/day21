@@ -57,7 +57,7 @@ class _BezelPainter extends CustomPainter {
         c + Offset(math.cos(a), math.sin(a)) * from,
         c + Offset(math.cos(a), math.sin(a)) * to,
         Paint()
-          ..color = Spectrum.bone.withValues(alpha: big ? 0.45 : 0.18)
+          ..color = Spectrum.blue.withValues(alpha: big ? 0.7 : 0.35)
           ..strokeWidth = big ? 1.6 : 1,
       );
     }
@@ -75,7 +75,7 @@ class _BezelPainter extends CustomPainter {
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = Spectrum.bone.withValues(alpha: 0.12);
+      ..color = Spectrum.blue.withValues(alpha: 0.18);
     canvas.drawCircle(c, ring, track);
 
     final arc = Paint()

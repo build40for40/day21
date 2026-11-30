@@ -249,7 +249,7 @@ class _ScheduleRow extends StatelessWidget {
               style: Spectrum.file.copyWith(
                 fontSize: 13,
                 letterSpacing: 0,
-                color: colour ?? Spectrum.brass,
+                color: colour ?? Spectrum.blue,
               ),
             ),
           ),

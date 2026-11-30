@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Spectrum's brand: black, bone and one line of brass, with thin blueprint
-/// lines between sections.
+/// Spectrum's brand: black and bone, light blueprint blue beside grey for
+/// lines, labels and times, and one line of brass for codenames and actions.
 ///
 /// Two typefaces, the same as the website at build40for40.com/day21.
 /// Newsreader is for headlines only, a few big words at a time. IBM Plex
@@ -13,12 +13,16 @@ abstract final class Spectrum {
   static const raised = Color(0xFF26262A);
   static const bone = Color(0xFFF1EEE7);
   static const muted = Color(0xFF9C998F);
-  static const faint = Color(0x29F1EEE7);
+
+  /// Light blueprint blue: the second key colour, beside grey. Lines,
+  /// labels, times and the ring's ticks.
+  static const blue = Color(0xFF8FB0D6);
+  static const faint = Color(0x4D8FB0D6);
   static const brass = Color(0xFFC9A55C);
   static const red = Color(0xFFB4483C);
 
   /// Thin blueprint lines that separate sections, like the website.
-  static const rule = Color(0x4784AAD6);
+  static const rule = Color(0x4D8FB0D6);
 
   static const serif = 'Newsreader';
   static const mono = 'IBMPlexMono';
@@ -59,6 +63,7 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
     onPrimary: Spectrum.black,
     secondary: Spectrum.bone,
     onSecondary: Spectrum.black,
+    tertiary: Spectrum.blue,
     secondaryContainer: Spectrum.raised,
     onSecondaryContainer: Spectrum.bone,
     surface: Spectrum.black,
@@ -198,7 +203,7 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
   );
 }
 
-/// The small brass mono label above each block, like a field on a file.
+/// The small blue mono label above each block, like a field on a file.
 class Label extends StatelessWidget {
   const Label(this.text, {super.key});
 
@@ -207,6 +212,9 @@ class Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: Text(text.toUpperCase(), style: Spectrum.file),
+    child: Text(
+      text.toUpperCase(),
+      style: Spectrum.file.copyWith(color: Spectrum.blue),
+    ),
   );
 }

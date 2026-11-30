@@ -87,7 +87,7 @@ class ReadyScreen extends StatelessWidget {
                   leading: Text(
                     ukClock(mission.endedAt ?? mission.briefedAt),
                     style: Spectrum.file.copyWith(
-                      color: Spectrum.muted,
+                      color: Spectrum.blue,
                       letterSpacing: 0,
                     ),
                   ),
