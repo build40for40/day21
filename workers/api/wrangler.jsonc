@@ -12,12 +12,15 @@
   "assets": { "directory": "./landing", "binding": "ASSETS" },
   "routes": [
     { "pattern": "build40for40.com/day21", "zone_name": "build40for40.com" },
-    { "pattern": "build40for40.com/day21/*", "zone_name": "build40for40.com" }
+    { "pattern": "build40for40.com/day21/*", "zone_name": "build40for40.com" },
+    { "pattern": "build40for40.com/spectrum", "zone_name": "build40for40.com" },
+    { "pattern": "build40for40.com/spectrum/*", "zone_name": "build40for40.com" }
   ],
   // Live calls. LIVEKIT_AGENT_NAME is the agent sent into each call's room, and VOICE_STACK is
   // which models it speaks with (a key of the stack table in agents/voice/src/stacks.ts).
   // LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are secrets, and /calls is off without them.
-  "vars": { "LIVEKIT_AGENT_NAME": "day21-voice", "VOICE_STACK": "claude-elevenlabs" },
+  // DEMO_CALLS_PER_DAY caps the landing page's live calls across every visitor; 0 closes the demo.
+  "vars": { "LIVEKIT_AGENT_NAME": "day21-voice", "VOICE_STACK": "claude-elevenlabs", "DEMO_CALLS_PER_DAY": "100" },
   "durable_objects": {
     "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }]
   },

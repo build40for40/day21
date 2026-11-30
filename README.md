@@ -13,7 +13,7 @@ apps/mobile/          Flutter app: the briefing call, mission screen, alarms, ch
   lib/voice/          VoiceService and its two providers: the original Worker call and LiveKit (see docs/livekit.md)
   lib/ui/             screens
 workers/api/          Worker at build40for40.com/day21/api/v1: missions/turn (SSE, three stages), calls (LiveKit), speech, health; evals/ for the prompts
-workers/api/landing/  The landing page, served by the same Worker at build40for40.com/day21/
+workers/api/landing/  The landing page, served by the same Worker at build40for40.com/spectrum/
   src/prompts/        shared call rules and the handler personas
   src/voices.json     each handler's voice, stings and line pools
 agents/voice/         The LiveKit agent that speaks as the handler on a live call, and its table of voice stacks
@@ -69,10 +69,10 @@ pnpm wrangler <args>              # wrangler as the 40for40 profile
 
 ## CI
 
-For now CI runs tests and deploys the Worker. It doesn't build the Flutter app on its own.
+CI runs tests, deploys the Worker and publishes an Android build to GitHub Releases on every merge to `main` that touches the app.
 
 - `app.yml` runs on PRs and pushes to `main` that touch `apps/mobile/`: format check, analyze and tests. Its Android debug build and iOS build without codesigning only run when the workflow is started by hand.
-- `app-build.yml` only runs when started by hand: release APK and AAB plus an unsigned iOS `Runner.app`, kept as workflow artifacts for 30 days. The build number is the run number.
+- `app-build.yml` runs on pushes to `main` that touch `apps/mobile/`, and by hand: tests, then a release APK and AAB kept as workflow artifacts for 30 days. On `main`, the APK is signed with the release keystore and published as a GitHub Release tagged `v<version>-<run>` (the version from `pubspec.yaml`, the run number as the build number). Without the `ANDROID_KEYSTORE_*` secrets it signs with debug keys and skips the release. The unsigned iOS `Runner.app` only builds when started by hand.
 - `agent.yml` runs on PRs and pushes to `main` that touch `agents/voice/` or the pnpm workspace files: typecheck and tests, then on `main` only, `lk agent deploy` to LiveKit Cloud once the LiveKit secrets and `agents/voice/livekit.toml` exist (see docs/livekit.md).
 - `api.yml` runs on PRs and pushes to `main` that touch `workers/api/` or the pnpm workspace files: typecheck and tests, then on `main` only, a deploy of `workers/api` once they pass.
 
@@ -82,5 +82,6 @@ Merging to `main` deploys the Worker through the shared `build40for40/actions` d
 
 ## Getting it on phones
 
-- **Android:** start the `App build` workflow from the Actions tab, then download `day21-android-<run>` from that run and install `app-release.apk` (allow installs from unknown sources). Release builds are signed with debug keys for now.
+- **Android:** download the APK from the latest GitHub Release on a phone and install it (allow installs from unknown sources). Every release is signed with the same key, so a new one installs over the old one and keeps the saved missions.
+- **Release keystore:** made once and kept outside the repo, as four repo secrets: `ANDROID_KEYSTORE_BASE64` (`base64 -i release.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Losing it means testers uninstall once to move to a new key. Locally, `flutter build apk --release` signs with debug keys unless `ANDROID_KEYSTORE_PATH` and the other three are set.
 - **iOS:** the unsigned build only proves it compiles; it can't be installed. Signing and store upload aren't wired yet.
