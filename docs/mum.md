@@ -32,7 +32,7 @@ Even an agent who finishes in twenty minutes gets the whole story. Escalation is
 >
 > "Hold the line." *(switchboard clicks, a scrambler sweep)* "Agent, this is Mum. I told you, secure lines only. Protocol. Luckily I was prepared. You have three minutes. What's landed on your desk?"
 
-**Later calls:** the app secures the line first, in her voice, before she says a word: "Securing line." *(scrambler)* "Line is secure." Then: "Mum. Go." The closing call gets a click instead, because there are only two minutes.
+**Later calls:** the app secures the line first, in her voice, before she says a word: "Securing line." *(scrambler)* "Line is secure." Then: "Agent, Mum here. Go." She never opens with a bare "Mum.", so nobody thinks she's calling them Mum. The website demo opens as a first mission instead: "Agent, this is your first mission. What's landed on your desk?" The closing call gets a click instead, because there are only two minutes.
 
 **What she must come away with,** asked in story terms, at most four questions, inside three minutes:
 
