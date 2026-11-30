@@ -50,8 +50,9 @@ class AlertChannel {
   final Handler handler;
   final LineRung rung;
 
-  /// `wren_final_call`: names the channel and its sound file.
-  String get baseId => '${handler.id}_${_snake(rung.name)}';
+  /// `day21_spy_final_call`: the handler (a pack's first handler uses the
+  /// pack id) and the rung. Names the channel and its sound file.
+  String get baseId => 'day21_${handler.id}_${_snake(rung.name)}';
 
   /// A channel's sound can't change once created, so a channel that gains
   /// its voice gets a new id.
@@ -180,7 +181,7 @@ LineRung lineRungFor(Rung rung) => switch (rung.kind) {
   RungKind.finalCall => LineRung.finalCall,
 };
 
-/// The call back after she hangs up before it's done.
+/// The call back after they hang up before it's done.
 PlannedAlert callBackAlert(Mission mission, Handler handler, DateTime at) {
   final picker = LinePicker(
     handler.lines,

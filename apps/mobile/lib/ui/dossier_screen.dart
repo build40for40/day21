@@ -5,7 +5,7 @@ import '../mission/uk_time.dart';
 import '../services.dart';
 import 'theme.dart';
 
-/// The mission dossier, with the deadline and last safe moment she can fix.
+/// The mission dossier, with the deadline and last safe moment they can fix.
 class DossierScreen extends StatefulWidget {
   const DossierScreen({
     super.key,

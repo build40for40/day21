@@ -21,7 +21,7 @@ abstract interface class Escalation {
   /// Replaces whatever was scheduled with the ladder for [mission].
   Future<void> schedule(Mission mission, Handler handler, {DateTime? now});
 
-  /// The handler rings back shortly, after she hung up before it was done.
+  /// The handler rings back shortly, after they hung up before it was done.
   Future<void> scheduleCallBack(
     Mission mission,
     Handler handler, {
@@ -31,7 +31,7 @@ abstract interface class Escalation {
   /// Complete or stood down: nothing more fires.
   Future<void> cancelAll();
 
-  /// Puts the slot she picked in her calendar, through the calendar app.
+  /// Puts the slot they picked in their calendar, through the calendar app.
   Future<bool> addSlotToCalendar(Mission mission, DateTime slot);
 
   /// Taps on the handler's notifications, including the one that launched

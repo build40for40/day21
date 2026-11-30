@@ -106,7 +106,7 @@ class _Day21AppState extends State<Day21App> {
         return MaterialApp(
           title: 'Day21',
           debugShowCheckedModeBanner: false,
-          theme: missionTheme(handler?.color ?? wren.color),
+          theme: missionTheme(handler?.color ?? juniper.color),
           navigatorKey: _c.navigatorKey,
           scaffoldMessengerKey: _c.messengerKey,
           home: Home(controller: _c),
@@ -116,7 +116,7 @@ class _Day21AppState extends State<Day21App> {
   }
 }
 
-/// Picks the screen for where she is: choose a handler, brief, the open
+/// Picks the screen for where they are: choose a handler, brief, the open
 /// mission, or the report for the one just finished.
 class Home extends StatelessWidget {
   const Home({super.key, required this.controller});

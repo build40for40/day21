@@ -27,9 +27,10 @@ class HandlerVoice {
 /// mission never repeats a line while its pool lasts. Lines can use
 /// `{codename}`, `{objective}` and `{time}` (the last safe moment, UK time).
 ///
-/// Tone, for every line: the handler is on her side, a bit fallible, and
-/// funny about the clock, never about her. Escalation makes lines shorter,
-/// not angrier. She is always "Agent".
+/// Tone, for every line: the handler is on the user's side, a bit
+/// fallible, and funny about the clock, never about them. Escalation makes
+/// lines shorter, not angrier. Never gendered: the handler uses its
+/// [Handler.address] ("Agent", "Captain") instead.
 class HandlerLines {
   const HandlerLines(this.pools);
 
@@ -46,6 +47,7 @@ class Handler {
     required this.name,
     required this.pack,
     required this.packName,
+    required this.address,
     required this.tagline,
     required this.callLabel,
     required this.color,
@@ -58,9 +60,14 @@ class Handler {
   final String id;
   final String name;
 
-  /// The genre pack this handler belongs to, `spy` first.
+  /// The genre pack this handler belongs to: `spy`, `ship`, `gaffer` or
+  /// `quest`. A pack's first handler uses the pack id as its own.
   final String pack;
   final String packName;
+
+  /// What the handler calls the user: "Agent", "Captain", "superstar",
+  /// "wayfarer". Never gendered.
+  final String address;
   final String tagline;
 
   /// Shown on the incoming call screen, like a caller id.
@@ -71,9 +78,6 @@ class Handler {
   final HandlerVoice voice;
   final HandlerLines lines;
 }
-
-/// What she's always called, whoever the handler is. Never gendered.
-const agentName = 'Agent';
 
 /// [line] with its `{placeholders}` filled in.
 String fillLine(

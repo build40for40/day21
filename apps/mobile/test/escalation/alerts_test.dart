@@ -18,11 +18,11 @@ void main() {
   );
 
   test('one alert per rung, in the handler\'s words', () {
-    final alerts = alertsFor(mission, wren, rungs);
+    final alerts = alertsFor(mission, juniper, rungs);
     expect(alerts, hasLength(rungs.length));
-    expect(alerts.first.title, 'Wren · SILVER KITE');
+    expect(alerts.first.title, 'Juniper · SILVER KITE');
     expect(alerts.first.payload.action, AlertAction.checkIn);
-    expect(alerts.first.channel.id, 'wren_check_in');
+    expect(alerts.first.channel.id, 'day21_spy_check_in');
     expect(
       [for (final a in alerts) a.id],
       [for (var i = 1; i <= rungs.length; i++) i],
@@ -44,8 +44,8 @@ void main() {
   });
 
   test('rescheduling the same mission picks the same lines', () {
-    final first = [for (final a in alertsFor(mission, wren, rungs)) a.body];
-    final again = [for (final a in alertsFor(mission, wren, rungs)) a.body];
+    final first = [for (final a in alertsFor(mission, juniper, rungs)) a.body];
+    final again = [for (final a in alertsFor(mission, juniper, rungs)) a.body];
     expect(again, first);
   });
 
@@ -58,14 +58,28 @@ void main() {
     expect(finals, isNotEmpty);
     expect(finals.first.at, mission.dossier.lastSafeMoment);
     expect(finals.first.payload.encode(), 'call:m1:final_call');
-    expect(finals.first.channel.id, 'hale_final_call');
+    expect(finals.first.channel.id, 'day21_hale_final_call');
+  });
+
+  test('the original cast, with a second spy', () {
+    expect(
+      [for (final h in handlers) (h.id, h.name, h.pack)],
+      [
+        ('spy', 'Juniper', 'spy'),
+        ('hale', 'Hale', 'spy'),
+        ('ship', 'ORLA', 'ship'),
+        ('gaffer', 'Gaffer Moss', 'gaffer'),
+        ('quest', 'Old Bramble', 'quest'),
+      ],
+    );
+    expect(orla.address, 'Captain');
   });
 
   test('one channel per handler per rung, voiced once audio is bundled', () {
     final channels = channelsFor(handlers);
     expect(channels, hasLength(handlers.length * notifiedRungs.length));
     expect(channels.map((c) => c.id).toSet(), hasLength(channels.length));
-    expect(channels.first.name, 'Wren: check-ins');
+    expect(channels.first.name, 'Juniper: check-ins');
     expect(channels.every((c) => c.sound == null), isTrue);
   });
 
@@ -81,11 +95,11 @@ void main() {
   });
 
   test('the call back rings as a call', () {
-    final alert = callBackAlert(mission, wren, briefedAt);
+    final alert = callBackAlert(mission, juniper, briefedAt);
     expect(alert.id, callBackAlertId);
     expect(alert.fullScreen, isTrue);
     expect(alert.payload.rung, 'call_back');
-    expect(alert.channel.id, 'wren_call_back');
+    expect(alert.channel.id, 'day21_spy_call_back');
   });
 
   group('every line', () {
@@ -113,6 +127,16 @@ void main() {
       }
     });
 
+    test('never invents a number anyone could act on', () {
+      for (final (id, rung, line) in all) {
+        expect(
+          line,
+          isNot(matches(RegExp(r'[0-9%]'))),
+          reason: '$id ${rung.name}',
+        );
+      }
+    });
+
     test('has no dashes mid sentence', () {
       for (final (id, rung, line) in all) {
         expect(line, isNot(contains(' - ')), reason: '$id ${rung.name}');
@@ -137,8 +161,8 @@ void main() {
   });
 
   test('LinePicker cycles a pool without repeats, then starts again', () {
-    final picker = LinePicker(wren.lines, 'mission-1');
-    final pool = wren.lines[LineRung.nudge];
+    final picker = LinePicker(juniper.lines, 'mission-1');
+    final pool = juniper.lines[LineRung.nudge];
     final firstRound = [for (final _ in pool) picker.next(LineRung.nudge)];
     expect(firstRound.toSet(), pool.toSet());
     expect(picker.next(LineRung.nudge), firstRound.first);

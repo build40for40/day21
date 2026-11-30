@@ -32,7 +32,7 @@ class ApiException implements Exception {
   final int? status;
   final String? message;
 
-  /// Something to show her, in the app's voice.
+  /// Something to show them, in the app's voice.
   String get friendly =>
       message ??
       switch (code) {
@@ -98,7 +98,7 @@ class ApiClient {
     'X-Install-Id': installId(),
   };
 
-  /// Turns what she typed into a dossier, in [handlerId]'s voice.
+  /// Turns what they typed into a dossier, in [handlerId]'s voice.
   Future<Dossier> brief({
     required String text,
     required String handlerId,

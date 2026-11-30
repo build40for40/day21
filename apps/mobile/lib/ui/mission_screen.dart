@@ -257,7 +257,7 @@ class _RungRow extends StatelessWidget {
   }
 }
 
-/// Offers the speech model download, so she can talk back on calls.
+/// Offers the speech model download, so they can talk back on calls.
 class _Earpiece extends StatefulWidget {
   const _Earpiece({required this.controller});
 

@@ -10,7 +10,7 @@ enum RungKind {
   nudge,
 
   /// The full screen mission call at the last safe moment, repeated until
-  /// the deadline or until she's done.
+  /// the deadline or until they're done.
   finalCall,
 }
 
@@ -28,7 +28,7 @@ class Rung {
   /// 0 is calm. Each rung after the first is at least as hot as the last.
   final int heat;
 
-  /// This nudge is the slot she committed to.
+  /// This nudge is the slot they committed to.
   final bool isSlot;
 
   /// The rung name the Worker's handler prompt knows.
@@ -55,7 +55,7 @@ class Rung {
       '${isSlot ? ', slot' : ''})';
 }
 
-/// How long before the last safe moment the nudges start, unless she picked
+/// How long before the last safe moment the nudges start, unless they picked
 /// a slot. Shrunk for short missions.
 const defaultFinalWindow = Duration(hours: 4);
 
@@ -74,8 +74,8 @@ const checkInThreshold = Duration(hours: 1);
 /// Every rung still to come for a mission, in time order.
 ///
 /// - A **check-in** shortly after the brief, if the mission is at least an
-///   hour away and she hasn't committed to a slot.
-/// - **Nudges** from the slot she committed to (or from the start of the
+///   hour away and they haven't committed to a slot.
+/// - **Nudges** from the slot they committed to (or from the start of the
 ///   final window, which is [finalWindow] before the last safe moment,
 ///   shrunk to three quarters of the time left for short missions), each one
 ///   hotter and halving the gap to the final call.
@@ -150,7 +150,7 @@ List<Rung> ladder({
   ]..sort((a, b) => a.at.compareTo(b.at));
 }
 
-/// When the handler rings back after she hangs up mid mission: three
+/// When the handler rings back after they hang up mid mission: three
 /// minutes on, or sooner if the deadline is closer than that. Null once the
 /// deadline has passed.
 DateTime? callBackAt({required DateTime now, required DateTime deadline}) {

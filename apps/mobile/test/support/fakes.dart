@@ -83,7 +83,7 @@ Future<MissionController> fakeController({
   FakeWorker? worker,
   FakeEscalation? escalation,
   DateTime? now,
-  String? handlerId = 'wren',
+  String? handlerId = 'spy',
 }) async {
   final store = MissionStore(MemoryJsonFile());
   await store.load();

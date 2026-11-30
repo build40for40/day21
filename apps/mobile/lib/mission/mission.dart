@@ -79,12 +79,12 @@ class Mission {
   final String id;
   final String handlerId;
 
-  /// What she typed.
+  /// What they typed.
   final String brief;
   final DateTime briefedAt;
   final Dossier dossier;
 
-  /// When she said she'd do it, from the check-in.
+  /// When they said they'd do it, from the check-in.
   final DateTime? committedSlot;
   final MissionStatus status;
   final DateTime? endedAt;

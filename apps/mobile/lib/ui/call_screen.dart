@@ -13,7 +13,7 @@ import '../services.dart';
 import '../voice/voice_loop.dart';
 
 /// The mission call: takes over the screen like an incoming call, and stays
-/// on until the mission is done or she hangs up (which books a call back).
+/// on until the mission is done or they hang up (which books a call back).
 class CallScreen extends StatefulWidget {
   const CallScreen({
     super.key,
@@ -104,7 +104,7 @@ class _CallScreenState extends State<CallScreen> {
     unawaited(_session.send(words));
   }
 
-  /// She says it's done. The handler celebrates and files it; if HQ can't
+  /// They say it's done. The handler celebrates and files it; if HQ can't
   /// be reached, it's filed anyway.
   Future<void> _done() async {
     if (_session.state.busy) _session.interrupt();

@@ -15,7 +15,7 @@ import 'voice/voice.dart';
 
 /// Takes the optional proof photo for a finished mission.
 abstract interface class PhotoTaker {
-  /// A path to the photo on the phone, or null if she backed out.
+  /// A path to the photo on the phone, or null if they backed out.
   Future<String?> take();
 }
 
@@ -60,7 +60,7 @@ class Services {
   final DateTime Function() clock;
 }
 
-/// The app's state and every move she can make: pick a handler, brief,
+/// The app's state and every move they can make: pick a handler, brief,
 /// commit to a slot, call, complete or stand down.
 class MissionController extends ChangeNotifier {
   MissionController(this.services);
@@ -77,7 +77,7 @@ class MissionController extends ChangeNotifier {
   /// Bumped when the check-in notification is tapped.
   final slotRequests = ValueNotifier<int>(0);
 
-  /// The mission just finished, until she closes its report.
+  /// The mission just finished, until they close its report.
   Mission? debrief;
 
   void say(String text) =>
@@ -110,7 +110,7 @@ class MissionController extends ChangeNotifier {
     recentCodenames: [for (final m in history.take(10)) m.dossier.codename],
   );
 
-  /// Accepts the dossier (with her edits) and starts the ladder.
+  /// Accepts the dossier (with their edits) and starts the ladder.
   Future<Mission> accept(String brief, Dossier dossier) async {
     final mission = Mission(
       id: '${now.millisecondsSinceEpoch}-${_random.nextInt(1 << 20)}',
@@ -126,7 +126,7 @@ class MissionController extends ChangeNotifier {
     return mission;
   }
 
-  /// Her answer to the check-in: the slot goes in the calendar and gets a
+  /// Their answer to the check-in: the slot goes in the calendar and gets a
   /// nudge of its own.
   Future<void> commitSlot(DateTime slot, {bool addToCalendar = true}) async {
     final open = mission;
@@ -190,7 +190,7 @@ class MissionController extends ChangeNotifier {
     return line;
   }
 
-  /// She hung up before it was done: the handler rings back.
+  /// They hung up before it was done: the handler rings back.
   Future<void> hungUp() async {
     final open = mission;
     if (open == null) return;

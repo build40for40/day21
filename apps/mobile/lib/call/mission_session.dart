@@ -13,13 +13,13 @@ enum CallPhase {
   /// The handler's line is streaming in.
   replying,
 
-  /// Her turn.
+  /// Their turn.
   waiting,
 
   /// The handler filed the mission as done.
   complete,
 
-  /// The last turn failed. She can try again.
+  /// The last turn failed. They can try again.
   failed,
 }
 
@@ -42,7 +42,7 @@ class CallState {
 
   bool get busy => phase == CallPhase.thinking || phase == CallPhase.replying;
 
-  /// Whether a new line from her can go to the handler now.
+  /// Whether a new line from them can go to the handler now.
   bool get canSpeak => !busy && phase != CallPhase.complete;
 
   CallState copyWith({
@@ -59,7 +59,7 @@ class CallState {
 }
 
 /// One live call with the handler, modelled on Sous's cooking session: what
-/// she says goes to the Worker with the mission and the call so far, and the
+/// they say goes to the Worker with the mission and the call so far, and the
 /// handler's reply streams back for the voice loop to speak.
 class MissionSession {
   MissionSession({
@@ -88,14 +88,14 @@ class MissionSession {
   /// The handler speaks first.
   Future<void> start() => _run(null);
 
-  /// Sends what she said. Ignored while the handler is still talking.
+  /// Sends what they said. Ignored while the handler is still talking.
   Future<void> send(String text) async {
     final words = text.trim();
     if (words.isEmpty || !_state.canSpeak) return;
     await _run(words);
   }
 
-  /// She's gone quiet: the handler checks she's still there.
+  /// They've gone quiet: the handler checks they're still there.
   Future<void> checkIn() async {
     if (!_state.canSpeak) return;
     await _run(null, silent: true);

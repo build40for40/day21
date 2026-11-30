@@ -12,7 +12,7 @@ import 'text_to_speech.dart';
 
 typedef StartTimer = Timer Function(Duration, void Function());
 
-/// How long the handler waits through silence before checking she's still
+/// How long the handler waits through silence before checking they're still
 /// there: twenty seconds, then forty five, then every ninety. On a live
 /// call the handler never just hangs up.
 const defaultQuietGaps = [
@@ -21,7 +21,7 @@ const defaultQuietGaps = [
   Duration(seconds: 90),
 ];
 
-/// How the loop handles her talking while the handler is talking.
+/// How the loop handles them talking while the handler is talking.
 enum DuplexMode {
   /// What the mic hears while the handler speaks is mostly the handler, so
   /// only stop words ("hold on", "wait") count until the handler finishes.
@@ -38,13 +38,13 @@ enum VoiceStatus {
   /// Loading engines and opening the mic.
   starting,
 
-  /// Waiting for her.
+  /// Waiting for them.
   listening,
 
-  /// She's talking.
+  /// They're talking.
   hearing,
 
-  /// Her words are with the handler, who hasn't started speaking.
+  /// Their words are with the handler, who hasn't started speaking.
   thinking,
   speaking,
 
@@ -62,10 +62,10 @@ class VoiceState {
 
   final VoiceStatus status;
 
-  /// What she's saying right now, from engines that report it.
+  /// What they're saying right now, from engines that report it.
   final String partial;
 
-  /// The last thing she said that went to the handler.
+  /// The last thing they said that went to the handler.
   final String? heard;
   final Object? error;
 }
@@ -100,7 +100,7 @@ class VoiceLoopSettings {
 }
 
 /// The spoken call, adapted from Sous's voice loop. Unlike Sous there's no
-/// wake word: it's a phone call, so everything she says goes to the handler,
+/// wake word: it's a phone call, so everything they say goes to the handler,
 /// the handler's reply is spoken sentence by sentence while it streams, stop
 /// words cut the handler off, and silence makes the handler check in. Works
 /// with any [AudioIO], [SpeechToText] and [TextToSpeech].
@@ -283,7 +283,7 @@ class VoiceLoop {
     unawaited(_session.send(text).catchError((Object e) => _report(e)));
   }
 
-  /// After a quiet spell, has the handler check she's still there.
+  /// After a quiet spell, has the handler check they're still there.
   void _scheduleQuietCheck() {
     if (!_running ||
         _quietTimer != null ||
@@ -415,7 +415,7 @@ class VoiceLoop {
   }
 }
 
-/// Whether [text] is her asking the handler to stop talking.
+/// Whether [text] is them asking the handler to stop talking.
 bool isStopCommand(String text) {
   final words = text
       .toLowerCase()
