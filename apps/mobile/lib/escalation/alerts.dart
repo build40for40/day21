@@ -50,7 +50,7 @@ class AlertChannel {
   final Handler handler;
   final LineRung rung;
 
-  /// `wren_final_call`: names the channel and its sound file.
+  /// `mum_final_call`: names the channel and its sound file.
   String get baseId => '${handler.id}_${_snake(rung.name)}';
 
   /// A channel's sound can't change once created, so a channel that gains
@@ -201,4 +201,5 @@ String _fill(String line, Mission mission) => fillLine(
   codename: mission.dossier.codename,
   objective: mission.dossier.objective,
   time: ukClock(mission.dossier.lastSafeMoment),
+  stakes: mission.dossier.stakes,
 );

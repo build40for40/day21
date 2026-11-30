@@ -11,6 +11,8 @@ class Dossier {
     required this.lastSafeMoment,
     required this.trap,
     required this.summary,
+    this.stakes = '',
+    this.intel = '',
   });
 
   factory Dossier.fromJson(Map<String, Object?> json) => Dossier(
@@ -20,6 +22,8 @@ class Dossier {
     lastSafeMoment: DateTime.parse(json['last_safe_moment'] as String),
     trap: json['trap'] as String? ?? '',
     summary: json['summary'] as String? ?? '',
+    stakes: json['stakes'] as String? ?? '',
+    intel: json['intel'] as String? ?? '',
   );
 
   final String codename;
@@ -29,6 +33,14 @@ class Dossier {
   final String trap;
   final String summary;
 
+  /// What failing costs, in plain words. Empty for missions briefed before
+  /// it existed.
+  final String stakes;
+
+  /// How this kind of job is usually done: front door, side entrance,
+  /// fallback and cover story. Empty for older missions.
+  final String intel;
+
   Dossier copyWith({DateTime? deadline, DateTime? lastSafeMoment}) => Dossier(
     codename: codename,
     objective: objective,
@@ -36,6 +48,8 @@ class Dossier {
     lastSafeMoment: lastSafeMoment ?? this.lastSafeMoment,
     trap: trap,
     summary: summary,
+    stakes: stakes,
+    intel: intel,
   );
 
   Map<String, Object?> toJson() => {
@@ -45,6 +59,8 @@ class Dossier {
     'last_safe_moment': lastSafeMoment.toUtc().toIso8601String(),
     'trap': trap,
     'summary': summary,
+    'stakes': stakes,
+    'intel': intel,
   };
 }
 
@@ -153,6 +169,8 @@ class Mission {
     'deadline': dossier.deadline.toUtc().toIso8601String(),
     'last_safe_moment': dossier.lastSafeMoment.toUtc().toIso8601String(),
     'trap': dossier.trap,
+    'stakes': dossier.stakes,
+    'intel': dossier.intel,
     'briefed_at': briefedAt.toUtc().toIso8601String(),
   };
 }

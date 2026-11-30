@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../handlers/handlers.dart';
 import '../services.dart';
 import 'dossier_screen.dart';
 import 'handler_picker_screen.dart';
@@ -60,15 +61,16 @@ class _BriefScreenState extends State<BriefScreen> {
       appBar: AppBar(
         title: Text('${pack.name} is listening'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    HandlerPickerScreen(controller: widget.controller),
+          if (handlers.length > 1)
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      HandlerPickerScreen(controller: widget.controller),
+                ),
               ),
+              child: const Text('Swap handler'),
             ),
-            child: const Text('Swap handler'),
-          ),
         ],
       ),
       body: SafeArea(

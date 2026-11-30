@@ -9,6 +9,7 @@ import 'package:day21/services.dart';
 
 import 'support/fake_api.dart';
 import 'support/fakes.dart';
+import 'support/fixtures.dart';
 
 void main() {
   setUpAll(initUkTime);
@@ -65,7 +66,7 @@ void main() {
   test('standing down cancels everything with no shame', () async {
     final (controller, escalation) = await started();
     final line = await controller.standDown();
-    expect(wren.lines[LineRung.standDown], contains(line));
+    expect(mum.lines[LineRung.standDown], contains(line));
     expect(escalation.scheduled, isEmpty);
     expect(controller.mission, isNull);
     expect(controller.history.single.status, MissionStatus.stoodDown);
@@ -98,5 +99,20 @@ void main() {
         isA<ApiException>().having((e) => e.code, 'code', 'brief_unclear'),
       ),
     );
+  });
+
+  test('finishing early earns the pride lines, on time gets the rest', () {
+    final pool = mum.lines[LineRung.debrief];
+    final mission = maya();
+    final early = MissionController.debriefLineFor(
+      mission,
+      mission.dossier.lastSafeMoment.subtract(const Duration(hours: 1)),
+    );
+    expect(pool.take(MissionController.earlyDebriefLines), contains(early));
+    final onTime = MissionController.debriefLineFor(
+      mission,
+      mission.dossier.lastSafeMoment.add(const Duration(minutes: 5)),
+    );
+    expect(pool.skip(MissionController.earlyDebriefLines), contains(onTime));
   });
 }

@@ -76,4 +76,8 @@ const fakeDossierJson = {
   'last_safe_moment': '2026-11-30T15:30:00.000Z',
   'trap': 'Your gut says 3:50. It is 3:30.',
   'summary': 'One small human, one hard window.',
+  'stakes': 'Maya waits alone at the gate.',
+  'intel':
+      'Front door is the main gate. Side entrance is the office buzzer. '
+      'Fallback: ring the nursery and say you are on your way.',
 };
