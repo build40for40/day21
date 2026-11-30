@@ -5,7 +5,14 @@ export interface LiveKitConfig {
   apiSecret: string;
 }
 
-export type LiveKitEnv = Omit<Env, "LIVEKIT_AGENT_NAME" | "VOICE_STACK"> & { LIVEKIT_URL?: string; LIVEKIT_API_KEY?: string; LIVEKIT_API_SECRET?: string; LIVEKIT_AGENT_NAME?: string; VOICE_STACK?: string };
+export type LiveKitEnv = Omit<Env, "LIVEKIT_AGENT_NAME" | "VOICE_STACK" | "DEMO_CALLS_PER_DAY"> & {
+  LIVEKIT_URL?: string;
+  LIVEKIT_API_KEY?: string;
+  LIVEKIT_API_SECRET?: string;
+  LIVEKIT_AGENT_NAME?: string;
+  VOICE_STACK?: string;
+  DEMO_CALLS_PER_DAY?: string;
+};
 
 /** How long the phone has to join with its token. The call itself can run longer. */
 export const JOIN_TTL_SECONDS = 600;

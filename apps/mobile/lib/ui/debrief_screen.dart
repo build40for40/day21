@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
+import 'bezel.dart';
 import 'theme.dart';
 
 /// The mission report: title, how it ended, time taken and one line from
@@ -22,21 +23,49 @@ class DebriefScreen extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
           children: [
-            const SizedBox(height: 24),
-            const Label('Mission report'),
+            const Center(child: Label('Mission report')),
+            const SizedBox(height: 16),
+            Center(
+              child: Bezel(
+                left: success ? null : Duration.zero,
+                size: 180,
+                child: Icon(
+                  success ? Icons.check : Icons.close,
+                  size: 56,
+                  color: success ? Spectrum.brass : Spectrum.muted,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
             Text(
               mission.title,
-              style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+              style: text.displaySmall,
             ),
             const SizedBox(height: 4),
             Text(
               success ? 'Status: accomplished' : 'Status: not completed',
               key: const Key('debrief-status'),
-              style: text.titleMedium,
+              textAlign: TextAlign.center,
+              style: text.titleMedium?.copyWith(color: Spectrum.muted),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            Text(
+              '"${mission.debriefLine ?? ''}"',
+              textAlign: TextAlign.center,
+              style: Spectrum.voice.copyWith(fontSize: 17),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                pack.name,
+                textAlign: TextAlign.center,
+                style: Spectrum.file,
+              ),
+            ),
+            const Divider(),
             const Label('Mission'),
             Text(mission.goal, style: text.titleLarge),
             const SizedBox(height: 16),
@@ -48,27 +77,8 @@ class DebriefScreen extends StatelessWidget {
             if (mission.endedAt != null)
               Text(
                 '${success ? 'Done' : 'Closed'} at ${ukClockWithLocal(mission.endedAt!)}',
-                style: text.bodyMedium,
+                style: text.bodyMedium?.copyWith(color: Spectrum.muted),
               ),
-            const SizedBox(height: 24),
-            Card(
-              color: pack.color.withValues(alpha: 0.25),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Label('From ${pack.name}'),
-                    Text(
-                      '"${mission.debriefLine ?? ''}"',
-                      style: text.titleMedium?.copyWith(
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
             const SizedBox(height: 32),
             FilledButton(
               onPressed: onDone,

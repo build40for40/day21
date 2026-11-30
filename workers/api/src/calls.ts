@@ -1,5 +1,5 @@
 import { HttpError, error, instant, isPlainObject, json, readJson } from "./http";
-import { checkLimits, installId } from "./limits";
+import { checkDemoLimits, checkLimits, installId } from "./limits";
 import { LiveKitError, dispatchAgent, joinToken, liveKitConfig, type LiveKitEnv } from "./livekit";
 import { ToolInputError, toCallEnd, toFiledMission, toMissionClose } from "./mission";
 import { CORE } from "./prompts/shared";
@@ -15,6 +15,10 @@ export const DEFAULT_VOICE_STACK = "claude-elevenlabs";
 export const REALTIME_STACKS: readonly string[] = ["gemini-live", "openai-realtime"];
 /** The agent hangs up after this long, so an open line can't run up a bill for ever. */
 export const MAX_CALL_MINUTES = 45;
+/** A landing page demo is one briefing, so it gets a much shorter line. */
+export const DEMO_CALL_MINUTES = 4;
+/** Demo calls for everyone each UK day when `DEMO_CALLS_PER_DAY` isn't a number. */
+export const DEFAULT_DEMO_CALLS_PER_DAY = 100;
 const MAX_BODY = 64 * 1024;
 const STACK = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
@@ -42,7 +46,7 @@ export interface CallBrief {
   max_minutes: number;
 }
 
-export function callBrief(turn: TurnRequest, stack: string): CallBrief {
+export function callBrief(turn: TurnRequest, stack: string, maxMinutes = MAX_CALL_MINUTES): CallBrief {
   const voice = handlerVoice(turn.handler);
   const tool = STAGE_TOOLS[turn.stage];
   const realtime = REALTIME_STACKS.includes(stack);
@@ -57,7 +61,7 @@ export function callBrief(turn: TurnRequest, stack: string): CallBrief {
     ritual,
     tool: { name: tool.name, description: tool.description ?? "", input_schema: tool.input_schema },
     elevenlabs_voice_id: (voice && voiceIdFor(voice)) ?? null,
-    max_minutes: MAX_CALL_MINUTES,
+    max_minutes: maxMinutes,
   };
 }
 
@@ -66,6 +70,9 @@ export function callBrief(turn: TurnRequest, stack: string): CallBrief {
  * mission?, ...}`) and an optional `stack`. Sends the voice agent into a fresh
  * room with the briefing, and hands the phone a short-lived token for that
  * room only.
+ *
+ * `demo: true` is the landing page: a briefing only, on the Worker's stack,
+ * with a short line and its own daily caps. `DEMO_CALLS_PER_DAY` of 0 closes it.
  */
 export async function handleCall(request: Request, env: LiveKitEnv): Promise<Response> {
   const config = liveKitConfig(env);
@@ -79,11 +86,19 @@ export async function handleCall(request: Request, env: LiveKitEnv): Promise<Res
   if (asked !== undefined && (typeof asked !== "string" || !STACK.test(asked))) {
     throw new HttpError(400, "invalid_call", { message: "stack must be a short name like gemini-live." });
   }
-  const stack = asked ?? (env.VOICE_STACK?.trim() || DEFAULT_VOICE_STACK);
+  const demo = isPlainObject(body) && body.demo === true;
+  if (demo) {
+    if (turn.stage !== "capture") throw new HttpError(400, "invalid_call", { message: "A demo call is a briefing: stage must be capture." });
+    const perDay = demoCallsPerDay(env);
+    if (perDay === 0) throw new HttpError(503, "demo_off", { message: "The demo line's closed for now. The app still works." });
+    await checkDemoLimits(env, request, perDay);
+  }
+  const fallback = env.VOICE_STACK?.trim() || DEFAULT_VOICE_STACK;
+  const stack = demo ? fallback : (asked ?? fallback);
 
   const room = `day21-${crypto.randomUUID()}`;
   try {
-    await dispatchAgent(config, room, env.LIVEKIT_AGENT_NAME?.trim() || DEFAULT_AGENT_NAME, JSON.stringify(callBrief(turn, stack)));
+    await dispatchAgent(config, room, env.LIVEKIT_AGENT_NAME?.trim() || DEFAULT_AGENT_NAME, JSON.stringify(callBrief(turn, stack, demo ? DEMO_CALL_MINUTES : MAX_CALL_MINUTES)));
   } catch (e) {
     if (!(e instanceof LiveKitError)) throw e;
     console.error("call failed", e.message);
@@ -91,6 +106,11 @@ export async function handleCall(request: Request, env: LiveKitEnv): Promise<Res
   }
   const token = await joinToken(config, room, `agent-${crypto.randomUUID()}`);
   return json({ server_url: config.url, participant_token: token, room, stack }, 200, { "Cache-Control": "no-store" });
+}
+
+function demoCallsPerDay(env: LiveKitEnv): number {
+  const set = Number.parseInt(env.DEMO_CALLS_PER_DAY?.trim() ?? "", 10);
+  return Number.isInteger(set) && set >= 0 ? set : DEFAULT_DEMO_CALLS_PER_DAY;
 }
 
 /** Turns what the handler put in its stage's tool into the event the phone acts on, the same one a turn would stream. */

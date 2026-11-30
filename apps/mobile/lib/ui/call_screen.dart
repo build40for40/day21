@@ -12,6 +12,8 @@ import '../mission/uk_time.dart';
 import '../services.dart';
 import '../voice/call_metrics.dart';
 import '../voice/voice_service.dart';
+import 'bezel.dart';
+import 'theme.dart';
 
 /// A call with the handler. Takes over the screen like a phone call and
 /// runs one of three stages: `capture` (the briefing), `check_in` (while
@@ -266,53 +268,54 @@ class _CallScreenState extends State<CallScreen> {
         if (!didPop) unawaited(_hangUp());
       },
       child: Scaffold(
-        backgroundColor: Color.lerp(_pack.color, Colors.black, 0.75),
+        // No grid on a call: pure black, the one moment to focus.
+        backgroundColor: Spectrum.black,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
                 const SizedBox(height: 12),
-                Text(
-                  _pack.callLabel.toUpperCase(),
-                  style: text.labelLarge?.copyWith(letterSpacing: 2),
-                ),
+                Text(_pack.callLabel.toUpperCase(), style: Spectrum.file),
                 const SizedBox(height: 12),
-                CircleAvatar(
-                  radius: 36,
-                  backgroundColor: _pack.color,
+                Bezel(
+                  size: 150,
                   child: Text(
-                    _pack.name.characters.first,
-                    style: text.headlineMedium?.copyWith(color: Colors.white),
+                    _pack.name,
+                    style: text.headlineLarge?.copyWith(fontSize: 30),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(_pack.name, style: text.headlineSmall),
+                const SizedBox(height: 10),
                 Text(
                   '$_heading · ${countdown(elapsed)}',
                   key: const Key('call-heading'),
                   textAlign: TextAlign.center,
-                  style: text.titleSmall,
+                  style: Spectrum.file.copyWith(
+                    letterSpacing: 0.4,
+                    color: Spectrum.blue,
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   _status,
                   key: const Key('call-status'),
                   textAlign: TextAlign.center,
-                  style: text.bodyLarge,
+                  style: text.bodyMedium?.copyWith(color: Spectrum.muted),
                 ),
                 const SizedBox(height: 12),
                 Expanded(
                   child: ListView(
                     reverse: true,
                     children: [
-                      for (final line in recent.reversed)
-                        _Bubble(line: line, color: _pack.color),
+                      for (final line in recent.reversed) _Bubble(line: line),
                     ],
                   ),
                 ),
                 if (call.partial.isNotEmpty)
-                  Text('"${call.partial}"', style: text.bodyMedium),
+                  Text(
+                    '"${call.partial}"',
+                    style: text.bodyMedium?.copyWith(color: Spectrum.muted),
+                  ),
                 if (typing)
                   _TypeBar(
                     controller: _typed,
@@ -326,8 +329,8 @@ class _CallScreenState extends State<CallScreen> {
                       child: FilledButton.icon(
                         key: const Key('hang-up'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red.shade700,
-                          foregroundColor: Colors.white,
+                          backgroundColor: Spectrum.red,
+                          foregroundColor: Spectrum.bone,
                         ),
                         onPressed: _hangUp,
                         icon: const Icon(Icons.call_end),
@@ -340,8 +343,8 @@ class _CallScreenState extends State<CallScreen> {
                         child: FilledButton.icon(
                           key: const Key('done'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: Colors.green.shade700,
-                            foregroundColor: Colors.white,
+                            backgroundColor: Spectrum.brass,
+                            foregroundColor: Spectrum.black,
                           ),
                           onPressed: _ending || call.result != null
                               ? null
@@ -362,11 +365,12 @@ class _CallScreenState extends State<CallScreen> {
   }
 }
 
+/// The handler's lines are her voice, in italic serif with no bubble; yours
+/// sit in a grey bubble on the right.
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.line, required this.color});
+  const _Bubble({required this.line});
 
   final CallLine line;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -374,14 +378,28 @@ class _Bubble extends StatelessWidget {
     return Align(
       alignment: handler ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 300),
-        decoration: BoxDecoration(
-          color: handler ? color.withValues(alpha: 0.5) : Colors.white12,
-          borderRadius: BorderRadius.circular(16),
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: handler
+            ? const EdgeInsets.only(right: 24)
+            : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: const BoxConstraints(maxWidth: 320),
+        decoration: handler
+            ? null
+            : const BoxDecoration(
+                color: Spectrum.raised,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(4),
+                ),
+              ),
+        child: Text(
+          line.text,
+          style: handler
+              ? Spectrum.voice
+              : Theme.of(context).textTheme.bodyLarge,
         ),
-        child: Text(line.text, style: Theme.of(context).textTheme.bodyLarge),
       ),
     );
   }
@@ -404,6 +422,7 @@ class _TypeBar extends StatelessWidget {
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(bottom: 8),
           child: Row(
             children: [
               for (final reply in replies)
@@ -425,10 +444,18 @@ class _TypeBar extends StatelessWidget {
                 controller: controller,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (value) => onSend(value),
-                decoration: const InputDecoration(hintText: 'Reply'),
+                decoration: const InputDecoration(hintText: 'Type a reply'),
               ),
             ),
-            IconButton(onPressed: () => onSend(), icon: const Icon(Icons.send)),
+            const SizedBox(width: 8),
+            IconButton.filled(
+              onPressed: () => onSend(),
+              style: IconButton.styleFrom(
+                backgroundColor: Spectrum.brass,
+                foregroundColor: Spectrum.black,
+              ),
+              icon: const Icon(Icons.arrow_upward),
+            ),
           ],
         ),
       ],

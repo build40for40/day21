@@ -250,7 +250,7 @@ void main() {
     final escalation = FakeEscalation();
     final controller = await launch(tester, escalation: escalation);
     await open(tester, controller);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Stand down'));
+    await tester.tap(find.widgetWithText(TextButton, 'Stand down'));
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Stand down'));
     await settle(tester);

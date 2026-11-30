@@ -30,7 +30,7 @@ const mum = Handler(
   packName: 'Spy',
   tagline: 'Head of the section. Dry, unflappable, quietly fond of you.',
   callLabel: 'Secure line',
-  color: Color(0xFF2F6F5E),
+  color: Color(0xFFC9A55C),
   voice: HandlerVoice(rate: 0.45, pitch: 0.85),
   lines: HandlerLines({
     LineRung.checkIn: [
