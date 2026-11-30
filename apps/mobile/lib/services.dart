@@ -126,6 +126,18 @@ class MissionController extends ChangeNotifier {
     return mission;
   }
 
+  /// Schedules the open mission's ladder again, after what the phone allows
+  /// has changed.
+  Future<void> reschedule() async {
+    final open = mission;
+    if (open == null) return;
+    await services.escalation.schedule(
+      open,
+      handlerById(open.handlerId),
+      now: now,
+    );
+  }
+
   /// Their answer to the check-in: the slot goes in the calendar and gets a
   /// nudge of its own.
   Future<void> commitSlot(DateTime slot, {bool addToCalendar = true}) async {
