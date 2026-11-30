@@ -42,7 +42,7 @@ class AlertPayload {
 
 /// One Android notification channel per handler per rung. Android fixes a
 /// channel's sound when it's created, so this is where each handler's
-/// pre-rendered voice for that rung goes (`res/raw/<id>.ogg`), once the
+/// pre-rendered voice for that rung goes (`res/raw/<id>.mp3`), once the
 /// voice branch's pre-render script has made the files.
 class AlertChannel {
   const AlertChannel(this.handler, this.rung);

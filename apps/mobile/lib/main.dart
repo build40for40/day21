@@ -16,6 +16,8 @@ import 'ui/debrief_screen.dart';
 import 'ui/handler_picker_screen.dart';
 import 'ui/mission_screen.dart';
 import 'ui/theme.dart';
+import 'voice/cloud/worker_text_to_speech.dart';
+import 'voice/fallback_text_to_speech.dart';
 import 'voice/voice.dart';
 
 Future<void> main() async {
@@ -30,7 +32,17 @@ Future<void> main() async {
     api: ApiClient(base: apiBase, installId: () => store.installId),
     escalation: escalation,
     photos: CameraPhotoTaker(),
-    voice: Voice.fromConfig(VoiceConfig.fromEnvironment()),
+    voice: Voice.fromConfig(
+      VoiceConfig.fromEnvironment(),
+      characterVoice: (handler, fallback) => FallbackTextToSpeech(
+        primary: WorkerTextToSpeech(
+          base: apiBase,
+          handler: handler.id,
+          installId: () => store.installId,
+        ),
+        fallback: fallback,
+      ),
+    ),
   );
   runApp(Day21App(controller: MissionController(services)));
 }
