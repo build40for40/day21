@@ -15,6 +15,9 @@ export const DEFAULT_VOICE_STACK = "claude-elevenlabs";
 export const REALTIME_STACKS: readonly string[] = ["gemini-live", "openai-realtime"];
 /** The agent hangs up after this long, so an open line can't run up a bill for ever. */
 export const MAX_CALL_MINUTES = 45;
+/** What the handler is told on a landing page demo call: someone's very first taste, so it opens as a first mission. */
+const DEMO_BRIEF = "# This call\nThis is the website demo: someone trying you for the first time, straight from the landing page. Open with your line for the website demo call, then run the briefing as normal.";
+
 /** A landing page demo is one briefing, so it gets a much shorter line. */
 export const DEMO_CALL_MINUTES = 4;
 /** Demo calls for everyone each UK day when `DEMO_CALLS_PER_DAY` isn't a number. */
@@ -46,7 +49,7 @@ export interface CallBrief {
   max_minutes: number;
 }
 
-export function callBrief(turn: TurnRequest, stack: string, maxMinutes = MAX_CALL_MINUTES): CallBrief {
+export function callBrief(turn: TurnRequest, stack: string, maxMinutes = MAX_CALL_MINUTES, demo = false): CallBrief {
   const voice = handlerVoice(turn.handler);
   const tool = STAGE_TOOLS[turn.stage];
   const realtime = REALTIME_STACKS.includes(stack);
@@ -56,7 +59,7 @@ export function callBrief(turn: TurnRequest, stack: string, maxMinutes = MAX_CAL
     stack,
     handler: turn.handler,
     stage: turn.stage,
-    instructions: [CORE, STAGE_BRIEFS[turn.stage], castBriefing(turn.handler, turn.stage, { sounds: !realtime }), liveBriefing({ ...turn, ritual })].join("\n\n"),
+    instructions: [CORE, STAGE_BRIEFS[turn.stage], castBriefing(turn.handler, turn.stage, { sounds: !realtime }), liveBriefing({ ...turn, ritual }), ...(demo ? [DEMO_BRIEF] : [])].join("\n\n"),
     opening: "[The call connects. You speak first.]",
     ritual,
     tool: { name: tool.name, description: tool.description ?? "", input_schema: tool.input_schema },
@@ -98,7 +101,7 @@ export async function handleCall(request: Request, env: LiveKitEnv): Promise<Res
 
   const room = `day21-${crypto.randomUUID()}`;
   try {
-    await dispatchAgent(config, room, env.LIVEKIT_AGENT_NAME?.trim() || DEFAULT_AGENT_NAME, JSON.stringify(callBrief(turn, stack, demo ? DEMO_CALL_MINUTES : MAX_CALL_MINUTES)));
+    await dispatchAgent(config, room, env.LIVEKIT_AGENT_NAME?.trim() || DEFAULT_AGENT_NAME, JSON.stringify(callBrief(turn, stack, demo ? DEMO_CALL_MINUTES : MAX_CALL_MINUTES, demo)));
   } catch (e) {
     if (!(e instanceof LiveKitError)) throw e;
     console.error("call failed", e.message);
