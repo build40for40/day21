@@ -1,7 +1,12 @@
 name: App build
 
-# Release builds are off for now, so this only runs when started by hand. Add a push trigger on main to switch them back on.
 on:
+  push:
+    branches: [main]
+    paths:
+      - apps/mobile/**
+      - workers/api/src/voices.json
+      - .github/workflows/app-build.yml
   workflow_dispatch:
 
 permissions:
@@ -13,12 +18,20 @@ defaults:
 
 concurrency:
   group: app-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android:
     name: Android release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,18 +46,52 @@ jobs:
           flutter-version-file: apps/mobile/pubspec.yaml
           cache: true
       - run: flutter test
-      - run: flutter build apk --release --build-number=${{ github.run_number }}
-      - run: flutter build appbundle --release --build-number=${{ github.run_number }}
+      - name: Set up the release keystore
+        id: keystore
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::notice::Signed with debug keys and not released, because the ANDROID_KEYSTORE_* secrets aren't set."
+          else
+            umask 077
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Read the version
+        id: version
+        run: |
+          name=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
+          echo "version=$name-$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+      - run: flutter build apk --release --build-number="$BUILD_NUMBER"
+      - run: flutter build appbundle --release --build-number="$BUILD_NUMBER"
+      - name: Name the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk "day21-${{ steps.version.outputs.version }}.apk"
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: day21-android-${{ github.run_number }}
+          name: day21-android-${{ steps.version.outputs.version }}
           path: |
-            apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+            apps/mobile/day21-${{ steps.version.outputs.version }}.apk
             apps/mobile/build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
+      - name: Publish the GitHub Release
+        if: steps.keystore.outputs.signed == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" "day21-$VERSION.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Day21 $VERSION" \
+            --generate-notes \
+            --latest
 
   ios:
     name: iOS release (unsigned)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
