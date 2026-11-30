@@ -205,6 +205,16 @@ class _MissionScreenState extends State<MissionScreen> {
             const Label('The trap'),
             Text(d.trap, style: text.bodyLarge),
             const SizedBox(height: 12),
+            if (d.stakes.isNotEmpty) ...[
+              const Label('The stakes'),
+              Text(d.stakes, style: text.bodyLarge),
+              const SizedBox(height: 12),
+            ],
+            if (d.intel.isNotEmpty) ...[
+              const Label('Intel'),
+              Text(d.intel, key: const Key('intel'), style: text.bodyLarge),
+              const SizedBox(height: 12),
+            ],
             _RungRow(mission: mission, now: now, expired: expired),
             const SizedBox(height: 8),
             if (expired)

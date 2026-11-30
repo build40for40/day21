@@ -39,7 +39,7 @@ afterEach(() => {
 describe("POST /speech", () => {
   it("answers 503 through the router while the speech key isn't set, and checks the method", async () => {
     const calls = fakeElevenLabs();
-    const response = await exports.default.fetch(speechRequest({ handler: "wren", text: "Agent. It's time." }));
+    const response = await exports.default.fetch(speechRequest({ handler: "mum", text: "Agent. It's time." }));
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: "speech_offline" });
     expect(calls).toHaveLength(0);
@@ -51,33 +51,33 @@ describe("POST /speech", () => {
 
   it("speaks a line in the handler's own voice with the low latency model", async () => {
     const calls = fakeElevenLabs();
-    const response = await handleSpeech(speechRequest({ handler: "wren", text: "  Agent. It's time.  " }), withKey);
+    const response = await handleSpeech(speechRequest({ handler: "mum", text: "  Agent. It's time.  " }), withKey);
     expect(response.status).toBe(200);
     expect(response.headers.get("X-Sample-Rate")).toBe("24000");
     expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([1, 0, 255, 127]);
     expect(calls).toEqual([
       {
-        url: "https://api.elevenlabs.io/v1/text-to-speech/BFd5oBc2DDna33pSi4Gf/stream?output_format=pcm_24000",
+        url: "https://api.elevenlabs.io/v1/text-to-speech/aAsWcN5jdLdiYG7Hq0YL/stream?output_format=pcm_24000",
         key: FAKE_KEY,
         body: { text: "Agent. It's time.", model_id: "eleven_flash_v2_5" },
       },
     ]);
   });
 
-  it("gives each handler a different voice and ignores a voice the client asks for", async () => {
+  it("speaks in the handler's configured voice and ignores a voice the client asks for", async () => {
     const calls = fakeElevenLabs();
     for (const handler of HANDLER_IDS) {
       await handleSpeech(speechRequest({ handler, text: "Hello.", voice_id: "someone-elses-voice" }), withKey);
     }
     const voices = calls.map((call) => call.url.split("/")[5]);
-    expect(voices).toEqual(["BFd5oBc2DDna33pSi4Gf", "fnYMz3F5gMEDGMWcH1ex"]);
+    expect(voices).toEqual(["aAsWcN5jdLdiYG7Hq0YL"]);
     expect(voices).not.toContain("someone-elses-voice");
   });
 
   it("strips audio tags before speaking", async () => {
     const calls = fakeElevenLabs();
-    await handleSpeech(speechRequest({ handler: "hale", text: "[whispers] Agent! [laughs] Hale here." }), withKey);
-    expect(calls[0].body.text).toBe("Agent! Hale here.");
+    await handleSpeech(speechRequest({ handler: "mum", text: "[whispers] Agent! [laughs] Mum here." }), withKey);
+    expect(calls[0].body.text).toBe("Agent! Mum here.");
   });
 
   it("rejects unknown handlers, empty or long text and bad bodies without calling out", async () => {
@@ -86,13 +86,13 @@ describe("POST /speech", () => {
       [{ handler: "villain", text: "Hello." }, 400, "unknown_handler"],
       [{ handler: "tally", text: "Hello." }, 400, "unknown_handler"],
       [{ text: "Hello." }, 400, "unknown_handler"],
-      [{ handler: "wren", text: "   " }, 400, "invalid_text"],
-      [{ handler: "wren", text: "[sighs]" }, 400, "invalid_text"],
-      [{ handler: "wren", text: 7 }, 400, "invalid_text"],
-      [{ handler: "wren", text: "a".repeat(MAX_SPEECH_CHARS + 1) }, 400, "invalid_text"],
-      [["wren"], 400, "invalid_body"],
+      [{ handler: "mum", text: "   " }, 400, "invalid_text"],
+      [{ handler: "mum", text: "[sighs]" }, 400, "invalid_text"],
+      [{ handler: "mum", text: 7 }, 400, "invalid_text"],
+      [{ handler: "mum", text: "a".repeat(MAX_SPEECH_CHARS + 1) }, 400, "invalid_text"],
+      [["mum"], 400, "invalid_body"],
       ["not json", 400, "invalid_json"],
-      [{ handler: "wren", text: "a".repeat(5000) }, 413, "body_too_large"],
+      [{ handler: "mum", text: "a".repeat(5000) }, 413, "body_too_large"],
     ];
     for (const [body, status, code] of bad) {
       expect(await failure(handleSpeech(speechRequest(body), withKey))).toMatchObject({ status, body: { error: code } });
@@ -102,13 +102,13 @@ describe("POST /speech", () => {
 
   it("needs an install id", async () => {
     fakeElevenLabs();
-    const result = await failure(handleSpeech(speechRequest({ handler: "wren", text: "Hello." }, { install: null }), withKey));
+    const result = await failure(handleSpeech(speechRequest({ handler: "mum", text: "Hello." }, { install: null }), withKey));
     expect(result).toMatchObject({ status: 400, body: { error: "install_id_required" } });
   });
 
   it("says 502 without leaking anything when ElevenLabs fails or can't be reached", async () => {
     fakeElevenLabs(() => Response.json({ detail: { status: "invalid_api_key", message: `bad key ${FAKE_KEY}` } }, { status: 401 }));
-    const refused = await handleSpeech(speechRequest({ handler: "wren", text: "Hello." }), withKey);
+    const refused = await handleSpeech(speechRequest({ handler: "mum", text: "Hello." }), withKey);
     expect(refused.status).toBe(502);
     const text = await refused.text();
     expect(JSON.parse(text)).toMatchObject({ error: "speech_unreachable" });
@@ -116,7 +116,7 @@ describe("POST /speech", () => {
 
     vi.restoreAllMocks();
     fakeElevenLabs(() => Promise.reject(new TypeError("network down")));
-    const down = await handleSpeech(speechRequest({ handler: "wren", text: "Hello." }), withKey);
+    const down = await handleSpeech(speechRequest({ handler: "mum", text: "Hello." }), withKey);
     expect(down.status).toBe(502);
   });
 
@@ -124,9 +124,9 @@ describe("POST /speech", () => {
     fakeElevenLabs();
     const ip = "198.51.100.251";
     for (let i = 0; i < SPEECH_PER_IP_PER_MINUTE; i++) {
-      expect((await handleSpeech(speechRequest({ handler: "wren", text: "Hello." }, { ip }), withKey)).status).toBe(200);
+      expect((await handleSpeech(speechRequest({ handler: "mum", text: "Hello." }, { ip }), withKey)).status).toBe(200);
     }
-    const limited = await failure(handleSpeech(speechRequest({ handler: "wren", text: "Hello." }, { ip }), withKey));
+    const limited = await failure(handleSpeech(speechRequest({ handler: "mum", text: "Hello." }, { ip }), withKey));
     expect(limited).toMatchObject({ status: 429, body: { error: "rate_limited" } });
     expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
 

@@ -21,7 +21,7 @@ Future<MissionController> launch(
   FakeWorker? worker,
   FakeEscalation? escalation,
   DateTime Function()? clock,
-  String? handlerId = 'wren',
+  String? handlerId = 'mum',
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 1;
@@ -39,7 +39,7 @@ Future<MissionController> launch(
 
 Future<void> briefAndAccept(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('brief')), 'pick up Maya at 4');
-  await tester.tap(find.text('Brief Wren'));
+  await tester.tap(find.text('Brief Mum'));
   await settle(tester);
   expect(find.text('SILVER KITE'), findsOneWidget);
   await tester.tap(find.text('Accept mission'));
@@ -49,14 +49,13 @@ Future<void> briefAndAccept(WidgetTester tester) async {
 void main() {
   setUpAll(initUkTime);
 
-  testWidgets('starts by choosing a handler', (tester) async {
+  testWidgets('first launch goes straight to the briefing with Mum', (
+    tester,
+  ) async {
     await launch(tester, handlerId: null);
-    expect(find.text('Choose your handler'), findsOneWidget);
-    expect(find.text('Wren'), findsOneWidget);
-    expect(find.text('Hale'), findsOneWidget);
-    await tester.tap(find.text('Hale'));
-    await settle(tester);
-    expect(find.text('Hale is listening'), findsOneWidget);
+    expect(find.text('Choose your handler'), findsNothing);
+    expect(find.text('Mum is listening'), findsOneWidget);
+    expect(find.text('Swap handler'), findsNothing);
   });
 
   testWidgets('a brief becomes a dossier, then a live mission', (tester) async {
@@ -71,16 +70,18 @@ void main() {
 
     expect(find.byKey(const Key('countdown')), findsOneWidget);
     expect(find.text('3h 30m'), findsOneWidget);
-    expect(find.text('Call Wren'), findsOneWidget);
+    expect(find.text('Call Mum'), findsOneWidget);
     expect(find.text('Mission complete'), findsOneWidget);
     expect(find.text('Stand down'), findsOneWidget);
     expect(escalation.scheduled, isNotEmpty);
+    expect(find.byKey(const Key('intel')), findsOneWidget);
+    expect(find.text('Maya waits alone at the gate.'), findsOneWidget);
   });
 
   testWidgets('shows why a brief failed', (tester) async {
     await launch(tester, worker: FakeWorker(briefStatus: 422));
     await tester.enterText(find.byKey(const Key('brief')), 'hmm');
-    await tester.tap(find.text('Brief Wren'));
+    await tester.tap(find.text('Brief Mum'));
     await settle(tester);
     expect(find.text('Say what and when.'), findsOneWidget);
   });
@@ -92,7 +93,7 @@ void main() {
       ..ready = const AlertReadiness(notifications: false);
     await launch(tester, escalation: escalation);
     await briefAndAccept(tester);
-    expect(find.textContaining("Wren can't reach you"), findsOneWidget);
+    expect(find.textContaining("Mum can't reach you"), findsOneWidget);
     final asked = escalation.permissionsAsked;
     escalation.ready = const AlertReadiness();
     await tester.tap(find.text('Turn on notifications'));
@@ -108,7 +109,7 @@ void main() {
       ..ready = const AlertReadiness(throughDnd: false);
     await launch(tester, escalation: escalation);
     await briefAndAccept(tester);
-    await tester.tap(find.text('Let Wren through'));
+    await tester.tap(find.text('Let Mum through'));
     await settle(tester);
     expect(escalation.dndAsked, 1);
     escalation
@@ -126,12 +127,12 @@ void main() {
     var now = DateTime.utc(2026, 11, 30, 12);
     await launch(tester, clock: () => now);
     await briefAndAccept(tester);
-    expect(find.text('Call Wren'), findsOneWidget);
+    expect(find.text('Call Mum'), findsOneWidget);
     now = DateTime.utc(2026, 11, 30, 16, 5);
     await settle(tester);
     expect(find.text("Time's up"), findsOneWidget);
     expect(find.text('Deadline passed'), findsWidgets);
-    expect(find.text('Call Wren'), findsNothing);
+    expect(find.text('Call Mum'), findsNothing);
     expect(find.text('When can you slot this in?'), findsNothing);
     expect(find.text('Mission complete'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Stand down'), findsOneWidget);
@@ -165,13 +166,13 @@ void main() {
         dossier: fakeDossierJson,
         turns: const [
           ScriptedTurn('Agent. Intel is fresh. Shoes on?'),
-          ScriptedTurn('Clean op. Wren out.', complete: true),
+          ScriptedTurn('Clean op. Mum out.', complete: true),
         ],
       ),
       escalation: escalation,
     );
     await briefAndAccept(tester);
-    await tester.tap(find.text('Call Wren'));
+    await tester.tap(find.text('Call Mum'));
     await settle(tester);
     expect(find.text('SECURE LINE'), findsOneWidget);
     expect(find.text('Agent. Intel is fresh. Shoes on?'), findsOneWidget);
@@ -179,7 +180,7 @@ void main() {
     await tester.tap(find.byKey(const Key('done')));
     await settle(tester);
     expect(find.text('MISSION REPORT'), findsOneWidget);
-    expect(find.text('"Clean op. Wren out."'), findsOneWidget);
+    expect(find.text('"Clean op. Mum out."'), findsOneWidget);
     expect(escalation.cancelled, greaterThan(0));
 
     await tester.tap(find.text('Brief the next one'));
@@ -198,11 +199,11 @@ void main() {
       escalation: escalation,
     );
     await briefAndAccept(tester);
-    await tester.tap(find.text('Call Wren'));
+    await tester.tap(find.text('Call Mum'));
     await settle(tester);
     await tester.tap(find.byKey(const Key('hang-up')));
     await settle(tester);
     expect(escalation.scheduled.last.payload.rung, 'call_back');
-    expect(find.text('Call Wren'), findsOneWidget);
+    expect(find.text('Call Mum'), findsOneWidget);
   });
 }

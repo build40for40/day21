@@ -121,6 +121,16 @@ class _DossierScreenState extends State<DossierScreen> {
             const SizedBox(height: 16),
             const Label('The trap'),
             Text(d.trap, style: text.bodyLarge),
+            if (d.stakes.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Label('The stakes'),
+              Text(d.stakes, style: text.bodyLarge),
+            ],
+            if (d.intel.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Label('Intel'),
+              Text(d.intel, style: text.bodyLarge),
+            ],
             const SizedBox(height: 24),
             if (_error != null)
               Padding(

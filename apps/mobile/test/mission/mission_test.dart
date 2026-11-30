@@ -17,6 +17,17 @@ void main() {
     expect(back.isOpen, isFalse);
   });
 
+  test('loads a mission saved before stakes and intel existed', () {
+    final json = maya().toJson();
+    final dossier = Map<String, Object?>.from(json['dossier']! as Map)
+      ..remove('stakes')
+      ..remove('intel');
+    final old = Mission.fromJson({...json, 'dossier': dossier});
+    expect(old.dossier.stakes, isEmpty);
+    expect(old.dossier.intel, isEmpty);
+    expect(old.dossier.codename, 'SILVER KITE');
+  });
+
   test('reads the dossier the Worker sends', () {
     final dossier = Dossier.fromJson({
       'codename': 'SILVER KITE',
@@ -37,6 +48,8 @@ void main() {
       'deadline': '2026-11-30T16:00:00.000Z',
       'last_safe_moment': '2026-11-30T15:30:00.000Z',
       'trap': 'Your gut says 3:50. It is 3:30.',
+      'stakes': '',
+      'intel': '',
       'briefed_at': '2026-11-30T09:00:00.000Z',
     });
   });

@@ -4,7 +4,7 @@
 //   node scripts/prerender-voices.mjs --dry-run
 //   ELEVENLABS_API_KEY=... node scripts/prerender-voices.mjs
 //
-// Options: --dry-run, --all (include the fast follows), --handler wren,hale,
+// Options: --dry-run, --all (include the fast follows), --handler mum,
 // --model <id>, --force (render files that already exist).
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

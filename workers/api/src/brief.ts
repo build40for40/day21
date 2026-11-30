@@ -24,6 +24,10 @@ export interface Dossier {
   last_safe_moment: string;
   trap: string;
   summary: string;
+  /** What failing costs, in plain words. Feeds the final call. */
+  stakes: string;
+  /** How this kind of job is usually done: front door, side entrance, fallback and cover story. */
+  intel: string;
 }
 
 /** A brief that will never succeed by retrying: a refusal, or output that doesn't fit. */
@@ -34,7 +38,7 @@ const field = (description: string) => ({ type: "string", description });
 export const dossierSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["codename", "objective", "deadline", "last_safe_moment", "trap", "summary"],
+  required: ["codename", "objective", "deadline", "last_safe_moment", "trap", "summary", "stakes", "intel"],
   properties: {
     codename: field("Two words, ALL CAPS, in genre."),
     objective: field("What has to be done, plain words, under 15 words."),
@@ -42,12 +46,14 @@ export const dossierSchema = {
     last_safe_moment: field("UK wall clock time they must start by, YYYY-MM-DDTHH:MM."),
     trap: field("The one thing most likely to make them miss it, under 25 words."),
     summary: field("One line from the handler, in character, under 20 words."),
+    stakes: field("What failing costs, plain words, under 20 words."),
+    intel: field("Front door, side entrance, fallback and cover story, under 80 words. General knowledge only: no invented numbers, links, prices, policies or dates."),
   },
 } as const;
 
 export function parseBriefRequest(input: unknown): BriefRequest {
   if (!isPlainObject(input)) throw new HttpError(400, "invalid_brief", { message: "Send {text, handler, now}." });
-  if (!isHandlerId(input.handler)) throw new HttpError(400, "invalid_brief", { message: "handler must be wren or hale." });
+  if (!isHandlerId(input.handler)) throw new HttpError(400, "invalid_brief", { message: "handler must be mum." });
   const recent = Array.isArray(input.recent_codenames) ? input.recent_codenames : [];
   const recentCodenames = recent.filter((c): c is string => typeof c === "string" && c.length <= 40).slice(0, 20);
   return { text: text(input, "text", MAX_BRIEF, "invalid_brief"), handler: input.handler, now: instant(input, "now", "invalid_brief"), recentCodenames };
@@ -81,6 +87,10 @@ export function toDossier(raw: unknown, now: Date): Dossier {
     if (typeof value !== "string" || !value.trim()) throw new BriefError(`The dossier had no ${key}.`);
     return value.trim().slice(0, max);
   };
+  const optional = (key: keyof Dossier, max: number) => {
+    const value = raw[key];
+    return typeof value === "string" ? value.trim().slice(0, max) : "";
+  };
   const deadlineAt = fromLondonWall(str("deadline", 40));
   const safeAt = fromLondonWall(str("last_safe_moment", 40));
   if (!deadlineAt || !safeAt) throw new BriefError("The dossier's times didn't parse.");
@@ -95,6 +105,8 @@ export function toDossier(raw: unknown, now: Date): Dossier {
     last_safe_moment: new Date(safe).toISOString(),
     trap: str("trap", 300),
     summary: str("summary", 300),
+    stakes: optional("stakes", 300),
+    intel: optional("intel", 1_000),
   };
 }
 

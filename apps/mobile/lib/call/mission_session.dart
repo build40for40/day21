@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../api/api_client.dart';
+import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 
 enum CallPhase {
@@ -136,7 +137,7 @@ class MissionSession {
 
     _turn = _api
         .turn(
-          handlerId: mission.handlerId,
+          handlerId: handlerById(mission.handlerId).id,
           rung: rung,
           mission: mission,
           lines: lines,
