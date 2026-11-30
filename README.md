@@ -28,7 +28,7 @@ pnpm install                           # every JS and TS package, from the repo 
 cp workers/api/.dev.vars.example workers/api/.dev.vars
 ```
 
-iOS builds need full Xcode (plus CocoaPods); Android builds need Android Studio or the Android SDK with Java 17. Without either, `flutter test` still runs and CI builds both platforms.
+iOS builds need full Xcode (plus CocoaPods); Android builds need Android Studio or the Android SDK with Java 17. Without either, `flutter test` still runs, and the `App build` workflow can build both platforms when started by hand.
 
 ## Run it locally
 
@@ -64,16 +64,17 @@ pnpm wrangler <args>              # wrangler as the 40for40 profile
 
 ## CI
 
-- `app.yml` runs on PRs and pushes to `main` that touch `apps/mobile/`: format check, analyze, tests, then an Android debug build and an iOS build without codesigning.
-- `app-build.yml` runs on merges to `main` that touch `apps/mobile/` (or manually): release APK and AAB plus an unsigned iOS `Runner.app`, kept as workflow artifacts for 30 days. The build number is the run number.
-- `api.yml` runs on PRs and pushes to `main` that touch `workers/api/` or the pnpm lockfile: typecheck and tests.
-- `api-deploy.yml` deploys `workers/api` on pushes to `main` that touch it (or manually).
+For now CI runs tests and deploys the Worker. It doesn't build the Flutter app on its own.
+
+- `app.yml` runs on PRs and pushes to `main` that touch `apps/mobile/`: format check, analyze and tests. Its Android debug build and iOS build without codesigning only run when the workflow is started by hand.
+- `app-build.yml` only runs when started by hand: release APK and AAB plus an unsigned iOS `Runner.app`, kept as workflow artifacts for 30 days. The build number is the run number.
+- `api.yml` runs on PRs and pushes to `main` that touch `workers/api/` or the pnpm workspace files: typecheck and tests, then on `main` only, a deploy of `workers/api` once they pass.
 
 ## Deploy
 
-Merging to `main` deploys the Worker. It needs the `CLOUDFLARE_API_TOKEN` org secret, and passes `ANTHROPIC_API_KEY` to the Worker as a secret when that org secret exists. Without the token the workflow still tests and skips the deploy.
+Merging to `main` deploys the Worker through the shared `build40for40/actions` deploy step, after its tests pass. It needs the `CLOUDFLARE_API_TOKEN` org secret, and passes `ANTHROPIC_API_KEY` to the Worker as a secret when that org secret exists. Without the token the workflow still tests and skips the deploy. PRs never deploy.
 
 ## Getting it on phones
 
-- **Android:** open the latest `App build` run, download `day21-android-<run>`, and install `app-release.apk` (allow installs from unknown sources). Release builds are signed with debug keys for now.
+- **Android:** start the `App build` workflow from the Actions tab, then download `day21-android-<run>` from that run and install `app-release.apk` (allow installs from unknown sources). Release builds are signed with debug keys for now.
 - **iOS:** the unsigned build only proves it compiles; it can't be installed. Signing and store upload aren't wired yet.
