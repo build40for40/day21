@@ -383,7 +383,7 @@ main,footer,.in{position:relative;z-index:1}
   // Tap the phone to step through the made up mission, looping at the end.
   var live=null;
   function step(){if(!live)go(i===S.length-1?0:i+1)}
-  phone.style.cursor="pointer";phone.onclick=step;
+  phone.style.cursor="pointer";phone.onclick=function(e){if(!e.target.closest("button,a,input,form"))step()};
   // Try the demo is a real, live briefing call with Mum (call.js). Where the
   // browser can't make calls, it steps through the mission instead.
   var tryBtn=document.getElementById("try"),tryNote=document.getElementById("try-note"),tour=[cap,document.getElementById("controls"),document.getElementById("tour-note")];

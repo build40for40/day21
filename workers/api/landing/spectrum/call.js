@@ -195,17 +195,17 @@
       var rings=checks.length?checks.map(function(c){return ukTime(new Date(c.at))}).join(", ")+", then the closing call":"Just the closing call";
       var beside=localBeside(m.deadline);
       var first=checks[0];
-      var q=shell('<p class="mono center" style="margin-top:22px">Mission file</p>'+
+      var q=shell('<p class="mono center" style="margin-top:14px">Mission file</p>'+
         '<h3 class="serif center file-title">'+esc(titleCase(m.title))+'</h3>'+
-        '<dl class="rows">'+
+        '<dl class="rows tight">'+
           '<div><dt>Objective</dt><dd class="clamp">'+esc(m.goal)+'</dd></div>'+
           '<div><dt>Deadline</dt><dd>'+esc(when(m.deadline))+(beside?'<small>'+esc(beside)+'</small>':'')+'</dd></div>'+
           '<div><dt>Mum rings</dt><dd>'+esc(rings)+'</dd></div>'+
         '</dl>'+
-        (first&&first.line?'<p class="voice muted clamp" style="margin-top:14px;font-size:15px">At '+esc(ukTime(new Date(first.at)))+': “'+esc(first.line)+'”</p>':'')+
+        (first&&first.line?'<p class="voice muted clamp" style="margin-top:12px">At '+esc(ukTime(new Date(first.at)))+': “'+esc(first.line)+'”</p>':'')+
         '<div class="grow"></div>'+
-        '<p class="center muted" style="font-size:12px;margin-bottom:10px">That was a demo. With the app, she actually rings.</p>'+
-        '<a class="pill" href="#get" data-get>Get the app</a>'+
+        '<p class="center muted" style="font-size:11.5px;margin:10px 0">That was a demo. With the app, she actually rings.</p>'+
+        '<a class="pill" href="#join" data-get>Enlist in Spectrum</a>'+
         '<button class="pill ghost" style="margin-top:8px" data-back>Back to the tour</button>');
       q("[data-back]").onclick=function(){done()};
       q("[data-get]").onclick=function(){done()};
