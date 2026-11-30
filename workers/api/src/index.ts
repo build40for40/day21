@@ -2,6 +2,7 @@ import { BriefError, parseBriefRequest, runBrief } from "./brief";
 import { createClient } from "./claude";
 import { BASE_PATH, HttpError, error, json, readJson } from "./http";
 import { checkLimits, installId } from "./limits";
+import { handleSpeech } from "./speech";
 import { TurnError, parseTurnRequest, runTurn, sse, type TurnEvent } from "./turn";
 
 export { Limiter } from "./limits";
@@ -46,6 +47,10 @@ export default {
           .finally(() => writer.close().catch(() => {}));
         ctx.waitUntil(work);
         return new Response(readable, { headers: SSE_HEADERS });
+      }
+      if (pathname === `${BASE_PATH}/speech`) {
+        if (request.method !== "POST") return methodNotAllowed("POST");
+        return await handleSpeech(request, env);
       }
       return error(404, "not_found");
     } catch (e) {

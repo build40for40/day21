@@ -10,10 +10,12 @@ apps/mobile/          Flutter app: pick a handler, brief, mission screen, escala
   lib/mission/        mission model, the pure escalation ladder, UK time, JSON store
   lib/escalation/     notification copy and scheduling, calendar slot
   lib/call/           MissionSession: one live call with the handler
-  lib/voice/          Sous's voice layer and a call-shaped VoiceLoop
+  lib/voice/          Sous's voice layer, a call-shaped VoiceLoop and the Worker voice with its fallback
   lib/ui/             screens
-workers/api/          Worker at build40for40.com/day21/api/v1: missions/brief, missions/turn (SSE), health
+workers/api/          Worker at build40for40.com/day21/api/v1: missions/brief, missions/turn (SSE), speech, health
   src/prompts/        shared call rules and the handler personas
+  src/voices.json     each handler's voice, stings and line pools
+scripts/              prerender-voices.mjs: handler lines to audio, by hand (see docs/voices.md)
 pnpm-workspace.yaml   pnpm workspace: one lockfile for every JS and TS package
 .github/workflows/    CI, filtered by path
 ```
@@ -72,7 +74,7 @@ For now CI runs tests and deploys the Worker. It doesn't build the Flutter app o
 
 ## Deploy
 
-Merging to `main` deploys the Worker through the shared `build40for40/actions` deploy step, after its tests pass. It needs the `CLOUDFLARE_API_TOKEN` org secret, and passes `ANTHROPIC_API_KEY` to the Worker as a secret when that org secret exists. Without the token the workflow still tests and skips the deploy. PRs never deploy.
+Merging to `main` deploys the Worker through the shared `build40for40/actions` deploy step, after its tests pass. It needs the `CLOUDFLARE_API_TOKEN` org secret, and passes `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY` to the Worker as secrets when those org secrets exist. Without the token the workflow still tests and skips the deploy. PRs never deploy.
 
 ## Getting it on phones
 
