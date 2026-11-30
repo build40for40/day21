@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:day21/escalation/escalation.dart';
 import 'package:day21/main.dart';
 import 'package:day21/mission/uk_time.dart';
 import 'package:day21/services.dart';
@@ -19,6 +20,7 @@ Future<MissionController> launch(
   WidgetTester tester, {
   FakeWorker? worker,
   FakeEscalation? escalation,
+  DateTime Function()? clock,
   String? handlerId = 'wren',
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -27,6 +29,7 @@ Future<MissionController> launch(
   final controller = await fakeController(
     worker: worker,
     escalation: escalation,
+    clock: clock,
     handlerId: handlerId,
   );
   await tester.pumpWidget(Day21App(controller: controller));
@@ -80,6 +83,58 @@ void main() {
     await tester.tap(find.text('Brief Wren'));
     await settle(tester);
     expect(find.text('Say what and when.'), findsOneWidget);
+  });
+
+  testWidgets('says so when notifications are off, and asks again', (
+    tester,
+  ) async {
+    final escalation = FakeEscalation()
+      ..ready = const AlertReadiness(notifications: false);
+    await launch(tester, escalation: escalation);
+    await briefAndAccept(tester);
+    expect(find.textContaining("Wren can't reach you"), findsOneWidget);
+    final asked = escalation.permissionsAsked;
+    escalation.ready = const AlertReadiness();
+    await tester.tap(find.text('Turn on notifications'));
+    await settle(tester);
+    expect(escalation.permissionsAsked, asked + 1);
+    expect(find.byKey(const Key('alerts-card')), findsNothing);
+  });
+
+  testWidgets('asks to let the final call through Do Not Disturb', (
+    tester,
+  ) async {
+    final escalation = FakeEscalation()
+      ..ready = const AlertReadiness(throughDnd: false);
+    await launch(tester, escalation: escalation);
+    await briefAndAccept(tester);
+    await tester.tap(find.text('Let Wren through'));
+    await settle(tester);
+    expect(escalation.dndAsked, 1);
+    escalation
+      ..scheduled.clear()
+      ..ready = const AlertReadiness();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.byKey(const Key('alerts-card')), findsNothing);
+    expect(escalation.scheduled, isNotEmpty);
+  });
+
+  testWidgets('a mission past its deadline says so and can still be closed', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 11, 30, 12);
+    await launch(tester, clock: () => now);
+    await briefAndAccept(tester);
+    expect(find.text('Call Wren'), findsOneWidget);
+    now = DateTime.utc(2026, 11, 30, 16, 5);
+    await settle(tester);
+    expect(find.text("Time's up"), findsOneWidget);
+    expect(find.text('Deadline passed'), findsWidgets);
+    expect(find.text('Call Wren'), findsNothing);
+    expect(find.text('When can you slot this in?'), findsNothing);
+    expect(find.text('Mission complete'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Stand down'), findsOneWidget);
   });
 
   testWidgets('standing down cancels the ladder and goes back to the brief', (

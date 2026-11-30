@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../escalation/escalation.dart';
+import '../handlers/handler.dart';
 import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
@@ -157,18 +159,26 @@ class _MissionScreenState extends State<MissionScreen> {
     final toDeadline = d.deadline.difference(now);
     final text = Theme.of(context).textTheme;
     final pastSafe = toSafe.isNegative;
+    final expired = !d.deadline.isAfter(now);
     return Scaffold(
       appBar: AppBar(title: Text('${pack.name} · ${d.codename}')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Label(pastSafe ? 'Deadline in' : 'Last safe moment in'),
+            if (!expired) _AlertsCard(controller: _c, handler: pack),
+            Label(
+              expired
+                  ? 'Deadline passed'
+                  : (pastSafe ? 'Deadline in' : 'Last safe moment in'),
+            ),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                countdown(pastSafe ? toDeadline : toSafe),
+                expired
+                    ? "Time's up"
+                    : countdown(pastSafe ? toDeadline : toSafe),
                 key: const Key('countdown'),
                 style: text.displayLarge?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -177,7 +187,11 @@ class _MissionScreenState extends State<MissionScreen> {
               ),
             ),
             Text(
-              pastSafe
+              expired
+                  ? 'The deadline was ${ukClockWithLocal(d.deadline)}, '
+                        '${spokenDuration(-toDeadline)} ago. '
+                        '${pack.name} has stopped chasing. Did it get done?'
+                  : pastSafe
                   ? 'Last safe moment has gone. Deadline '
                         '${ukClockWithLocal(d.deadline)}.'
                   : 'Start by ${ukClockWithLocal(d.lastSafeMoment)}. '
@@ -191,9 +205,11 @@ class _MissionScreenState extends State<MissionScreen> {
             const Label('The trap'),
             Text(d.trap, style: text.bodyLarge),
             const SizedBox(height: 12),
-            _RungRow(mission: mission, now: now),
+            _RungRow(mission: mission, now: now, expired: expired),
             const SizedBox(height: 8),
-            if (mission.committedSlot == null)
+            if (expired)
+              const SizedBox.shrink()
+            else if (mission.committedSlot == null)
               OutlinedButton.icon(
                 onPressed: _pickSlot,
                 icon: const Icon(Icons.event),
@@ -205,14 +221,16 @@ class _MissionScreenState extends State<MissionScreen> {
                 style: text.titleMedium,
               ),
             const SizedBox(height: 16),
-            _Earpiece(controller: _c),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: _busy ? null : _call,
-              icon: const Icon(Icons.call),
-              label: Text('Call ${pack.name}'),
-            ),
-            const SizedBox(height: 8),
+            if (!expired) ...[
+              _Earpiece(controller: _c),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _busy ? null : _call,
+                icon: const Icon(Icons.call),
+                label: Text('Call ${pack.name}'),
+              ),
+              const SizedBox(height: 8),
+            ],
             FilledButton.tonalIcon(
               onPressed: _busy ? null : _complete,
               icon: const Icon(Icons.check_circle),
@@ -234,25 +252,127 @@ class _MissionScreenState extends State<MissionScreen> {
 }
 
 class _RungRow extends StatelessWidget {
-  const _RungRow({required this.mission, required this.now});
+  const _RungRow({
+    required this.mission,
+    required this.now,
+    required this.expired,
+  });
 
   final Mission mission;
   final DateTime now;
+  final bool expired;
 
   @override
   Widget build(BuildContext context) {
-    final label = switch (mission.rungAt(now)) {
-      'check_in' => 'Check-in sent',
-      'nudge' => 'Nudging',
-      'final_call' => 'Final mission call',
-      _ => 'Briefed, all quiet',
-    };
+    final label = expired
+        ? 'Deadline passed'
+        : switch (mission.rungAt(now)) {
+            'check_in' => 'Check-in sent',
+            'nudge' => 'Nudging',
+            'final_call' => 'Final mission call',
+            _ => 'Briefed, all quiet',
+          };
     return Row(
       children: [
         const Label('Status'),
         const SizedBox(width: 8),
         Chip(label: Text(label)),
       ],
+    );
+  }
+}
+
+/// Says so when the handler's alerts can't reach them, with the fix.
+class _AlertsCard extends StatefulWidget {
+  const _AlertsCard({required this.controller, required this.handler});
+
+  final MissionController controller;
+  final Handler handler;
+
+  @override
+  State<_AlertsCard> createState() => _AlertsCardState();
+}
+
+class _AlertsCardState extends State<_AlertsCard> with WidgetsBindingObserver {
+  var _readiness = const AlertReadiness();
+
+  Escalation get _escalation => widget.controller.services.escalation;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refresh());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refresh());
+  }
+
+  Future<AlertReadiness> _refresh() async {
+    final readiness = await _escalation.readiness();
+    final gainedDnd = readiness.throughDnd && !_readiness.throughDnd;
+    if (mounted) setState(() => _readiness = readiness);
+    if (gainedDnd) await widget.controller.reschedule();
+    return readiness;
+  }
+
+  Future<void> _turnOn() async {
+    await _escalation.requestPermissions();
+    final readiness = await _refresh();
+    if (!readiness.notifications) {
+      widget.controller.say(
+        'Still off. Open Settings, Apps, Day21, Notifications and switch '
+        'them on.',
+      );
+    }
+  }
+
+  Future<void> _allowThroughDnd() async {
+    await _escalation.requestDndAccess();
+    await _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_readiness.ready) return const SizedBox.shrink();
+    final name = widget.handler.name;
+    final scheme = Theme.of(context).colorScheme;
+    final blocked = !_readiness.notifications;
+    return Card(
+      key: const Key('alerts-card'),
+      color: scheme.errorContainer,
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              blocked
+                  ? "Notifications are off, so $name can't reach you. "
+                        'Nothing will fire for this mission.'
+                  : 'Do Not Disturb would silence the final call. '
+                        'Let $name through.',
+              style: TextStyle(color: scheme.onErrorContainer),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: blocked ? _turnOn : _allowThroughDnd,
+              child: Text(
+                blocked ? 'Turn on notifications' : 'Let $name through',
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

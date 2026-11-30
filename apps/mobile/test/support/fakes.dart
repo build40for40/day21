@@ -15,6 +15,8 @@ class FakeEscalation implements Escalation {
   final scheduled = <PlannedAlert>[];
   final calendar = <DateTime>[];
   var permissionsAsked = 0;
+  var dndAsked = 0;
+  var ready = const AlertReadiness();
   var cancelled = 0;
   final _taps = StreamController<AlertPayload>.broadcast();
 
@@ -22,6 +24,12 @@ class FakeEscalation implements Escalation {
 
   @override
   Future<void> requestPermissions() async => permissionsAsked++;
+
+  @override
+  Future<AlertReadiness> readiness() async => ready;
+
+  @override
+  Future<void> requestDndAccess() async => dndAsked++;
 
   @override
   Future<void> schedule(Mission mission, Handler pack, {DateTime? now}) async {
@@ -83,19 +91,20 @@ Future<MissionController> fakeController({
   FakeWorker? worker,
   FakeEscalation? escalation,
   DateTime? now,
+  DateTime Function()? clock,
   String? handlerId = 'wren',
 }) async {
   final store = MissionStore(MemoryJsonFile());
   await store.load();
   store.handlerId = handlerId;
-  final clock = now ?? DateTime.utc(2026, 11, 30, 12);
+  final fixed = now ?? DateTime.utc(2026, 11, 30, 12);
   return MissionController(
     Services(
       store: store,
       api: (worker ?? FakeWorker(dossier: fakeDossierJson)).api,
       escalation: escalation ?? FakeEscalation(),
       photos: FakePhotos(),
-      clock: () => clock,
+      clock: clock ?? () => fixed,
     ),
   );
 }

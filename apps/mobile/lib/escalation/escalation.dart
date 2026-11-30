@@ -12,11 +12,31 @@ import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import 'alerts.dart';
 
+/// Whether the handler's alerts can reach them as things stand.
+class AlertReadiness {
+  const AlertReadiness({this.notifications = true, this.throughDnd = true});
+
+  /// Notifications are allowed for the app.
+  final bool notifications;
+
+  /// The final call and call backs are let through Do Not Disturb.
+  final bool throughDnd;
+
+  bool get ready => notifications && throughDnd;
+}
+
 /// Gets the handler's escalation onto the phone, so it fires offline and
 /// with the app closed.
 abstract interface class Escalation {
   /// Asks for notifications, exact alarms and full screen alerts.
   Future<void> requestPermissions();
+
+  /// What the phone currently allows.
+  Future<AlertReadiness> readiness();
+
+  /// Asks for the final call to be let through Do Not Disturb. On Android
+  /// this opens the system's Do Not Disturb access list.
+  Future<void> requestDndAccess();
 
   /// Replaces whatever was scheduled with the ladder for [mission].
   Future<void> schedule(Mission mission, Handler handler, {DateTime? now});
@@ -87,10 +107,7 @@ class LocalEscalation implements Escalation {
   @override
   Future<void> requestPermissions() async {
     await init();
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
+    final android = _android;
     if (android != null) {
       await android.requestNotificationsPermission();
       await android.requestExactAlarmsPermission();
@@ -102,6 +119,35 @@ class LocalEscalation implements Escalation {
         >();
     await ios?.requestPermissions(alert: true, sound: true, badge: true);
   }
+
+  @override
+  Future<AlertReadiness> readiness() async {
+    await init();
+    final android = _android;
+    if (android != null) {
+      return AlertReadiness(
+        notifications: await android.areNotificationsEnabled() ?? true,
+        throughDnd: await android.hasNotificationPolicyAccess() ?? true,
+      );
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final allowed = await ios?.checkPermissions();
+    return AlertReadiness(notifications: allowed?.isEnabled ?? true);
+  }
+
+  @override
+  Future<void> requestDndAccess() async {
+    await init();
+    await _android?.requestNotificationPolicyAccess();
+  }
+
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
 
   @override
   Future<void> schedule(
@@ -117,8 +163,9 @@ class LocalEscalation implements Escalation {
       lastSafeMoment: mission.dossier.lastSafeMoment,
       committedSlot: mission.committedSlot,
     );
+    final throughDnd = await _throughDnd();
     for (final alert in alertsFor(mission, handler, rungs)) {
-      await _show(alert);
+      await _show(alert, throughDnd: throughDnd);
     }
   }
 
@@ -133,7 +180,12 @@ class LocalEscalation implements Escalation {
       now: now ?? DateTime.now(),
       deadline: mission.dossier.deadline,
     );
-    if (at != null) await _show(callBackAlert(mission, handler, at));
+    if (at != null) {
+      await _show(
+        callBackAlert(mission, handler, at),
+        throughDnd: await _throughDnd(),
+      );
+    }
   }
 
   @override
@@ -142,7 +194,10 @@ class LocalEscalation implements Escalation {
     await _plugin.cancelAll();
   }
 
-  Future<void> _show(PlannedAlert alert) async {
+  Future<bool> _throughDnd() async =>
+      await _android?.hasNotificationPolicyAccess() ?? false;
+
+  Future<void> _show(PlannedAlert alert, {required bool throughDnd}) async {
     final channel = alert.channel;
     final sound = channel.sound;
     final voice = sound == null
@@ -150,13 +205,16 @@ class LocalEscalation implements Escalation {
         : RawResourceAndroidNotificationSound(sound);
     final android = channel.isCall
         ? AndroidNotificationDetails(
-            channel.id,
+            // Android fixes a channel's Do Not Disturb bypass when the
+            // channel is created, so access granted later needs a new id.
+            throughDnd ? '${channel.id}_dnd' : channel.id,
             channel.name,
             channelDescription: channel.description,
             importance: Importance.max,
             priority: Priority.max,
             category: AndroidNotificationCategory.call,
             fullScreenIntent: true,
+            channelBypassDnd: throughDnd,
             audioAttributesUsage: AudioAttributesUsage.alarm,
             sound: voice,
             ongoing: true,
