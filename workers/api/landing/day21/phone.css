@@ -1,0 +1,62 @@
+/* Spectrum app screens inside a phone. Shared by the landing page and the screens page.
+   Fixed pixel sizes inside the phone, so every screen looks the same everywhere. */
+.phone{--p-bg:#0B0B0C;--p-ink:#F1EEE7;--p-muted:#9C998F;--p-faint:rgba(241,238,231,.12);--p-card:#18181B;--p-brass:#C9A55C;
+  position:relative;width:300px;height:620px;flex:none;border-radius:48px;background:#050506;padding:10px;
+  box-shadow:0 0 0 1.5px #2A2A2E,0 40px 100px rgba(0,0,0,.55),0 0 120px rgba(201,165,92,.06)}
+.phone .screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--p-bg);color:var(--p-ink);
+  font:400 14px/1.45 "Inter",system-ui,sans-serif;display:flex;flex-direction:column}
+.phone .island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:20px;background:#000;z-index:3}
+.phone .status{display:flex;justify-content:space-between;padding:14px 26px 0;font-size:12px;font-weight:600;height:40px;flex:none}
+.phone .body{flex:1;display:flex;flex-direction:column;padding:8px 20px 18px;min-height:0}
+.phone .top{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--p-faint)}
+.phone .avatar{width:34px;height:34px;border-radius:50%;background:var(--p-brass);color:var(--p-bg);display:grid;place-items:center;font:500 17px "Newsreader",Georgia,serif}
+.phone .who b{display:block;font-size:15px;font-weight:600}
+.phone .who span{font-size:11.5px;color:var(--p-muted)}
+.phone .mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:var(--p-brass)}
+.phone .serif{font-family:"Newsreader",Georgia,serif;font-weight:500}
+.phone .voice{font-family:"Newsreader",Georgia,serif;font-style:italic;font-size:17px;line-height:1.35}
+.phone .muted{color:var(--p-muted)}
+.phone .center{text-align:center}
+.phone .grow{flex:1}
+.phone .chat{display:flex;flex-direction:column;gap:10px;padding-top:14px}
+.phone .msg{max-width:86%;padding:10px 13px;border-radius:16px}
+.phone .msg.you{align-self:flex-end;background:#26262A;border-bottom-right-radius:4px}
+.phone .msg.mum{align-self:flex-start;background:none;padding-left:0}
+.phone .ring-wrap{display:flex;justify-content:center}
+.phone .actions{display:flex;justify-content:space-around;font-size:13px;color:var(--p-muted);padding-top:12px}
+.phone .actions b{color:var(--p-brass);font-weight:600}
+.phone .pill{display:flex;align-items:center;justify-content:center;height:46px;border-radius:23px;background:var(--p-ink);color:var(--p-bg);font-weight:600;font-size:14px}
+.phone .pill.ghost{background:none;color:var(--p-ink);border:1px solid var(--p-faint)}
+.phone .rows{display:grid;gap:12px;margin-top:18px}
+.phone .rows div{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--p-faint)}
+.phone .rows dt{color:var(--p-muted);font-size:12.5px}
+.phone .rows dd{margin:0;text-align:right;font-size:13.5px;font-weight:500}
+.phone .chip{display:inline-flex;align-self:center;gap:6px;align-items:center;padding:6px 12px;border-radius:14px;background:var(--p-card);font-size:12px;color:var(--p-muted)}
+.phone .input{display:flex;gap:8px;align-items:center}
+.phone .field{flex:1;height:44px;border-radius:22px;background:var(--p-card);display:flex;align-items:center;padding:0 16px;color:var(--p-muted);font-size:13.5px}
+.phone .mic-btn{width:44px;height:44px;border-radius:50%;background:var(--p-brass);color:var(--p-bg);display:grid;place-items:center;flex:none;position:relative}
+.phone .mic-btn.live::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--p-brass);animation:p-ring 1.8s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.phone .mic-btn.live::after{animation:none;opacity:.3}}
+.phone .mic{width:58px;height:58px;border-radius:50%;border:1.5px solid var(--p-brass);display:grid;place-items:center;align-self:center}
+.phone .mic i{width:12px;height:12px;border-radius:50%;background:var(--p-brass);animation:p-blink 1.4s ease-in-out infinite}
+.phone .lock-time{font:500 72px/1 "Newsreader",Georgia,serif;text-align:center;margin-top:24px}
+.phone .lock-date{text-align:center;color:var(--p-muted);font-size:13px;margin-top:6px}
+.phone .notif{margin-top:auto;margin-bottom:8px;background:rgba(40,40,44,.92);border-radius:20px;padding:12px 14px;display:grid;gap:3px}
+.phone .notif .head{display:flex;justify-content:space-between;font-size:11px;color:var(--p-muted)}
+.phone .notif .head b{color:var(--p-ink);font-weight:600;display:flex;gap:6px;align-items:center}
+.phone .notif .head b::before{content:"";width:16px;height:16px;border-radius:5px;background:var(--p-bg);box-shadow:inset 0 0 0 2.5px var(--p-brass)}
+.phone .call-btns{display:flex;justify-content:space-around;padding-top:16px}
+.phone .call-btns div{display:grid;justify-items:center;gap:6px;font-size:12px;color:var(--p-muted)}
+.phone .call-btns i{width:58px;height:58px;border-radius:50%;display:block}
+.phone .call-btns .no i{border:1.5px solid var(--p-faint)}
+.phone .call-btns .yes i{background:var(--p-brass)}
+.phone svg.ring{display:block;overflow:visible}
+.phone .pulse{transform-origin:150px 150px;animation:p-ring 1.8s ease-out infinite}
+.phone .pulse.two{animation-delay:.6s}
+.phone .listen{animation:p-blink 1.4s ease-in-out infinite}
+@keyframes p-ring{from{transform:scale(1);opacity:.55}to{transform:scale(1.22);opacity:0}}
+@keyframes p-blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.phone .pulse,.phone .listen,.phone .mic i{animation:none}.phone .pulse{opacity:.2}}
+.phone .screen>.body{animation:p-in .35s ease-out}
+@keyframes p-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.phone .screen>.body{animation:none}}
