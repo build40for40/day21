@@ -200,12 +200,13 @@ class _CallScreenState extends State<CallScreen> {
       );
       return;
     }
-    await Future<void>.delayed(const Duration(milliseconds: 600));
-    if (loop.state.status == VoiceStatus.speaking) {
-      await loop.states
-          .firstWhere((s) => s.status != VoiceStatus.speaking)
-          .timeout(const Duration(seconds: 30), onTimeout: () => loop.state);
-    }
+    // Give the loop a beat to take the last line, then let every sentence
+    // of it play out, however long the read-back is.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await loop.finishSpeaking().timeout(
+      const Duration(minutes: 3),
+      onTimeout: () {},
+    );
   }
 
   Future<void> _close({required bool success}) async {

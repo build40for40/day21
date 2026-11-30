@@ -142,6 +142,7 @@ class VoiceLoop {
   var _pumping = false;
   var _playing = false;
   DateTime? _playedUntil;
+  Completer<void>? _drained;
 
   var _hearing = false;
   var _overlapsHandler = false;
@@ -196,6 +197,19 @@ class VoiceLoop {
     await _stopSpeaking();
     await _teardown();
     _emit(const VoiceState());
+  }
+
+  /// Completes once everything the handler has been given to say has been
+  /// played, or straight away if nothing is waiting.
+  Future<void> finishSpeaking() {
+    if (!_running || !(_handlerSpeaking || _pumping)) return Future.value();
+    return (_drained ??= Completer<void>()).future;
+  }
+
+  void _settleDrained() {
+    final drained = _drained;
+    _drained = null;
+    if (drained != null && !drained.isCompleted) drained.complete();
   }
 
   /// Stops the handler mid sentence. The rest of this reply isn't spoken.
@@ -369,6 +383,7 @@ class VoiceLoop {
       _playedUntil = _clock();
     }
     _pumping = false;
+    if (_queue.isEmpty) _settleDrained();
     if (_running && _queue.isEmpty) _scheduleQuietCheck();
     _update();
   }
@@ -380,6 +395,7 @@ class VoiceLoop {
     final wasPlaying = _playing;
     _playing = false;
     if (wasPlaying) _playedUntil = _clock();
+    _settleDrained();
     await _audio.stopPlayback();
   }
 
