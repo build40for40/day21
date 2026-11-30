@@ -55,13 +55,25 @@ afterEach(() => {
 });
 
 describe("landing page", () => {
-  it("is served at /day21/ and leaves the API alone", async () => {
-    const page = await SELF.fetch("https://build40for40.com/day21/");
+  it("is served at /spectrum/ and leaves the API alone", async () => {
+    const page = await SELF.fetch("https://build40for40.com/spectrum/");
     expect(page.status).toBe(200);
     expect(page.headers.get("Content-Type")).toContain("text/html");
     expect(await page.text()).toContain("<h1");
-    expect((await SELF.fetch("https://build40for40.com/day21", { redirect: "manual" })).status).toBe(307);
+    expect((await SELF.fetch("https://build40for40.com/spectrum", { redirect: "manual" })).status).toBe(307);
     expect(await (await SELF.fetch("https://build40for40.com/day21/api/v1/health")).json()).toMatchObject({ ok: true });
+  });
+
+  it("sends old /day21 links to /spectrum", async () => {
+    for (const [from, to] of [
+      ["/day21", "/spectrum/"],
+      ["/day21/", "/spectrum/"],
+      ["/day21/screens.html", "/spectrum/screens.html"],
+    ]) {
+      const response = await SELF.fetch(`https://build40for40.com${from}`, { redirect: "manual" });
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe(`https://build40for40.com${to}`);
+    }
   });
 });
 

@@ -4,17 +4,17 @@
   var INK="#F1EEE7",BRASS="#C9A55C",R=112,C=2*Math.PI*R;
   var MONO='font-family="IBM Plex Mono,ui-monospace,monospace"',SERIF='font-family="Newsreader,Georgia,serif"';
 
-  // The bezel: 60 ticks, a brass marker at 12 for the last safe moment, and
+  // The bezel: 60 ticks, a brass marker at 12 for the latest time to start, and
   // a brass arc for the hours left before it. The full ring is 12 hours.
   function ring(s,size){
     var o='<svg class="ring" width="'+size+'" height="'+size+'" viewBox="-10 -10 320 320" aria-hidden="true">';
     for(var i=0;i<60;i++){
       var a=(i*6-90)*Math.PI/180,big=i%5===0,r1=big?130:135;
-      o+='<line x1="'+(150+r1*Math.cos(a)).toFixed(1)+'" y1="'+(150+r1*Math.sin(a)).toFixed(1)+'" x2="'+(150+142*Math.cos(a)).toFixed(1)+'" y2="'+(150+142*Math.sin(a)).toFixed(1)+'" stroke="'+INK+'" stroke-opacity="'+(big?.45:.18)+'" stroke-width="'+(big?2:1)+'"/>';
+      o+='<line x1="'+(150+r1*Math.cos(a)).toFixed(1)+'" y1="'+(150+r1*Math.sin(a)).toFixed(1)+'" x2="'+(150+142*Math.cos(a)).toFixed(1)+'" y2="'+(150+142*Math.sin(a)).toFixed(1)+'" stroke="#8FB0D6" stroke-opacity="'+(big?.7:.35)+'" stroke-width="'+(big?2:1)+'"/>';
     }
     o+='<path d="M143 -6 L157 -6 L150 6 Z" fill="'+BRASS+'"/>';
     if(s.kind==="call")o+='<circle class="pulse" cx="150" cy="150" r="'+R+'" fill="none" stroke="'+BRASS+'" stroke-width="2"/><circle class="pulse two" cx="150" cy="150" r="'+R+'" fill="none" stroke="'+BRASS+'" stroke-width="2"/>';
-    o+='<circle cx="150" cy="150" r="'+R+'" fill="none" stroke="'+INK+'" stroke-opacity=".12" stroke-width="3.5"/>';
+    o+='<circle cx="150" cy="150" r="'+R+'" fill="none" stroke="#8FB0D6" stroke-opacity=".18" stroke-width="3.5"/>';
     if(s.kind==="count"){
       var f=Math.max(0,Math.min(1,s.hours/12));
       o+='<circle cx="150" cy="150" r="'+R+'" fill="none" stroke="'+BRASS+'" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="'+(f*C).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate('+(-90-f*360)+' 150 150)"/>';
@@ -49,22 +49,22 @@
       '</div>'+
       '<p class="center muted" style="font-size:12px;margin-bottom:8px">Talk or type. Mum hears both.</p>'+input("Listening\u2026",true)},
 
-    {id:"file",time:"09:11",title:"Your mission file",caption:"A codename, a deadline, and the last safe moment to start.",
+    {id:"file",time:"09:11",title:"Your mission file",caption:"A codename for your task, a deadline, and the latest time to start.",
      html:'<p class="mono center" style="margin-top:28px">Mission file</p>'+
       '<h3 class="serif center" style="font-size:38px;line-height:1.05;margin:10px 0 0">Silent<br>Kibble</h3>'+
       '<dl class="rows">'+
         '<div><dt>Objective</dt><dd>Cancel the dog food</dd></div>'+
         '<div><dt>Deadline</dt><dd>Tomorrow 09:00</dd></div>'+
-        '<div><dt>Last safe moment</dt><dd class="mono" style="font-size:13px">21:00</dd></div>'+
-        '<div><dt>The trap</dt><dd>The “pause instead?” button</dd></div>'+
+        '<div><dt>Start by</dt><dd class="mono" style="font-size:13px">21:00</dd></div>'+
+        '<div><dt>Could trip you up</dt><dd>The “pause instead?” button</dd></div>'+
       '</dl>'+
       '<p class="voice muted grow" style="margin-top:16px;font-size:15px">“They’ll offer you a pause. Decline it politely.”</p>'+
-      '<div class="pill">Accept mission</div>'},
+      '<div class="pill">Start mission</div>'},
 
     {id:"mission",time:"09:40",title:"Mum checks in",caption:"One ring, one number, one task. You pick your slot.",
      html:'<p class="mono center" style="margin-top:14px">Silent Kibble</p>'+
       '<div class="ring-wrap" style="margin-top:22px">'+ring({kind:"count",hours:11.33,text:"11h 20m",big:40},220)+'</div>'+
-      '<p class="center" style="font-size:19px;font-weight:600;margin-top:18px">Cancel the dog food</p>'+
+      '<p class="center serif" style="font-size:26px;line-height:1.1;margin-top:16px">Cancel the dog food</p>'+
       '<p class="center muted">Start by 21:00</p>'+
       '<div class="grow"></div>'+
       '<span class="chip">Your slot: 19:30 · in your calendar</span>'+
@@ -76,7 +76,7 @@
       '<p class="voice" style="font-size:15.5px">Last clean shot before nine. Dog food.</p></div>'+
       '<p class="center muted" style="font-size:12px">The dishwasher needed emptying. Obviously.</p>'},
 
-    {id:"call",time:"21:00",title:"Mum calls",caption:"At your last safe moment, she rings. Full screen, like a real call.",
+    {id:"call",time:"21:00",title:"Mum calls",caption:"At your latest time to start, she rings. Full screen, like a real call.",
      html:'<p class="mono center" style="margin-top:14px">Secure line</p>'+
       '<div class="ring-wrap" style="margin-top:34px">'+ring({kind:"call"},220)+'</div>'+
       '<p class="voice center" style="margin-top:28px">“Agent. Pick up. This is the one.”</p>'+
@@ -107,7 +107,7 @@
   var STATUS={brief:"09:10",file:"09:11",mission:"09:40",nudge:"",call:"21:00",live:"21:01",report:"21:04"};
   function render(phone,i){
     var s=screens[i];
-    phone.innerHTML='<div class="screen"><div class="island"></div><div class="status"><span>'+(STATUS[s.id]||"")+'</span><span>●●●</span></div><div class="body">'+s.html+'</div></div>';
+    phone.innerHTML='<div class="screen s-'+s.id+'"><div class="island"></div><div class="status"><span>'+(STATUS[s.id]||"")+'</span><span>●●●</span></div><div class="body">'+s.html+'</div></div>';
   }
   window.Spectrum={screens:screens,render:render,ring:ring};
 })();

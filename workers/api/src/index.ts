@@ -14,7 +14,17 @@ const SSE_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (!pathname.startsWith(`${API_ROOT}/`) && pathname !== API_ROOT) return env.ASSETS.fetch(request);
+    if (!pathname.startsWith(`${API_ROOT}/`) && pathname !== API_ROOT) {
+      // The app is called Spectrum now, so its page moved to /spectrum. Old
+      // /day21 links land there; the API stays at /day21/api for the app.
+      if (pathname === "/day21" || pathname.startsWith("/day21/")) {
+        const to = new URL(request.url);
+        to.pathname = "/spectrum" + pathname.slice("/day21".length);
+        if (to.pathname === "/spectrum") to.pathname = "/spectrum/";
+        return Response.redirect(to.href, 301);
+      }
+      return env.ASSETS.fetch(request);
+    }
     try {
       if (pathname === `${BASE_PATH}/health`) {
         if (request.method !== "GET") return methodNotAllowed("GET");

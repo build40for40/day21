@@ -71,7 +71,7 @@ Models inside a stack are env vars on the agent: `GEMINI_LIVE_MODEL`, `GEMINI_LI
 
 ## On the landing page
 
-The landing page at build40for40.com/day21/ has a live briefing call with Mum, so anyone can try her without installing the app. It's plain JavaScript (`workers/api/landing/day21/call.js`), not a Flutter web build: the app's phone-only parts (Moonshine, local alarms, the mission store) don't run in a browser, and the call only needs a LiveKit room, which `livekit-client` gives the page for one script tag.
+The landing page at build40for40.com/spectrum/ has a live briefing call with Mum, so anyone can try her without installing the app. It's plain JavaScript (`workers/api/landing/spectrum/call.js`), not a Flutter web build: the app's phone-only parts (Moonshine, local alarms, the mission store) don't run in a browser, and the call only needs a LiveKit room, which `livekit-client` gives the page for one script tag.
 
 - **Call Mum now** loads `livekit-client` from jsdelivr, pinned with an integrity hash, only when it's tapped, so the page stays light for everyone who doesn't.
 - It asks for the mic, then posts `{handler: "mum", stage: "capture", now, demo: true}` to `POST /calls` with a random install id kept in local storage. The page and the API are the same Worker, so there's no CORS.
