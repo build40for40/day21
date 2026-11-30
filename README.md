@@ -5,8 +5,15 @@ Day 21 of 40 for 40: brief a handler on the one thing you can't miss in the next
 ## Layout
 
 ```
-apps/mobile/          Flutter app: one screen that asks the Worker for a greeting and shows it
-workers/api/          Worker at build40for40.com/day21/api: GET /day21/api/v1/greeting
+apps/mobile/          Flutter app: pick a handler, brief, mission screen, escalation, the call, debrief
+  lib/handlers/       handlers and their line pools (spy first: Wren and Hale)
+  lib/mission/        mission model, the pure escalation ladder, UK time, JSON store
+  lib/escalation/     notification copy and scheduling, calendar slot
+  lib/call/           MissionSession: one live call with the handler
+  lib/voice/          Sous's voice layer and a call-shaped VoiceLoop
+  lib/ui/             screens
+workers/api/          Worker at build40for40.com/day21/api/v1: missions/brief, missions/turn (SSE), health
+  src/prompts/        shared call rules and the handler personas
 pnpm-workspace.yaml   pnpm workspace: one lockfile for every JS and TS package
 .github/workflows/    CI, filtered by path
 ```
