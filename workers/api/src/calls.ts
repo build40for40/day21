@@ -6,10 +6,13 @@ import { CORE } from "./prompts/shared";
 import { STAGE_BRIEFS, STAGE_TOOLS } from "./prompts/stages";
 import { isStage, type Stage } from "./prompts/theme";
 import { castBriefing, liveBriefing, parseTurnRequest, type TurnEvent, type TurnRequest } from "./turn";
-import { handlerVoice, voiceIdFor } from "./voices";
+import { onlyCues } from "./sounds";
+import { handlerVoice, ritualFor, voiceIdFor } from "./voices";
 
 export const DEFAULT_AGENT_NAME = "day21-voice";
 export const DEFAULT_VOICE_STACK = "claude-elevenlabs";
+/** Stacks whose model speaks for itself, so the handler's words can't be split around a sound or said in its own voice. */
+export const REALTIME_STACKS: readonly string[] = ["gemini-live", "openai-realtime"];
 /** The agent hangs up after this long, so an open line can't run up a bill for ever. */
 export const MAX_CALL_MINUTES = 45;
 const MAX_BODY = 64 * 1024;
@@ -21,7 +24,7 @@ const STACK = /^[a-z0-9][a-z0-9-]{0,39}$/;
  * other agent registered under `LIVEKIT_AGENT_NAME` can too.
  */
 export interface CallBrief {
-  v: 2;
+  v: 3;
   /** Which models speak: a key of the agent's stack table. */
   stack: string;
   handler: string;
@@ -30,6 +33,8 @@ export interface CallBrief {
   instructions: string;
   /** What the handler hears in place of a first line from the person, the same cue a turn uses. */
   opening: string;
+  /** Played into the room before the handler speaks, with `[[sound]]` cues. A realtime stack gets the cues alone. Empty for none. */
+  ritual: string;
   /** The stage's one tool. The agent hands each use of it to the phone, which has `POST /calls/tool` check it. */
   tool: { name: string; description: string; input_schema: unknown };
   /** The handler's ElevenLabs voice, for stacks that speak through it. */
@@ -40,13 +45,16 @@ export interface CallBrief {
 export function callBrief(turn: TurnRequest, stack: string): CallBrief {
   const voice = handlerVoice(turn.handler);
   const tool = STAGE_TOOLS[turn.stage];
+  const realtime = REALTIME_STACKS.includes(stack);
+  const ritual = realtime ? onlyCues(turn.ritual) : turn.ritual;
   return {
-    v: 2,
+    v: 3,
     stack,
     handler: turn.handler,
     stage: turn.stage,
-    instructions: [CORE, castBriefing(turn.handler, turn.stage), STAGE_BRIEFS[turn.stage], liveBriefing(turn)].join("\n\n"),
+    instructions: [CORE, STAGE_BRIEFS[turn.stage], castBriefing(turn.handler, turn.stage, { sounds: !realtime }), liveBriefing({ ...turn, ritual })].join("\n\n"),
     opening: "[The call connects. You speak first.]",
+    ritual,
     tool: { name: tool.name, description: tool.description ?? "", input_schema: tool.input_schema },
     elevenlabs_voice_id: (voice && voiceIdFor(voice)) ?? null,
     max_minutes: MAX_CALL_MINUTES,
@@ -65,7 +73,8 @@ export async function handleCall(request: Request, env: LiveKitEnv): Promise<Res
   await checkLimits(env, request, installId(request));
 
   const body = await readJson(request, MAX_BODY);
-  const turn = parseTurnRequest(isPlainObject(body) ? { ...body, messages: [] } : body);
+  const parsed = parseTurnRequest(isPlainObject(body) ? { ...body, messages: [] } : body);
+  const turn = { ...parsed, ritual: ritualFor(parsed.handler, parsed.stage, parsed.firstCall) };
   const asked = isPlainObject(body) ? body.stack : undefined;
   if (asked !== undefined && (typeof asked !== "string" || !STACK.test(asked))) {
     throw new HttpError(400, "invalid_call", { message: "stack must be a short name like gemini-live." });

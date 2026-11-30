@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:day21/call/mission_session.dart';
 import 'package:day21/voice/audio_io.dart';
+import 'package:day21/voice/sounds.dart';
 import 'package:day21/voice/speech_to_text.dart';
 import 'package:day21/voice/text_to_speech.dart';
 import 'package:day21/voice/voice_loop.dart';
@@ -89,6 +90,13 @@ class FakeMouth implements TextToSpeech {
   Future<void> dispose() async {}
 }
 
+/// Each sound is as many samples as its name has letters, to tell them apart.
+class FakeSounds extends SoundBank {
+  @override
+  Future<AudioChunk?> load(String id) async =>
+      AudioChunk(Float32List(id.length), 24000);
+}
+
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
@@ -161,6 +169,41 @@ void main() {
       await loop.finishSpeaking();
       expect(audio.played, hasLength(5));
       await loop.finishSpeaking();
+      await loop.dispose();
+      await session.dispose();
+    },
+  );
+
+  test(
+    'plays the ritual before the handler, and each sound cue where it falls',
+    () async {
+      final worker = FakeWorker(
+        turns: const [
+          ScriptedTurn('Hold the line. [[scrambler]] Agent, this is Mum.'),
+        ],
+      );
+      final session = MissionSession(
+        api: worker.api,
+        handlerId: 'mum',
+        stage: 'capture',
+      );
+      final audio = FakeAudio();
+      final mouth = FakeMouth();
+      final loop = VoiceLoop(
+        audio: audio,
+        speechToText: FakeEars(),
+        textToSpeech: mouth,
+        session: session,
+        settings: const VoiceLoopSettings(echoTail: Duration.zero),
+        sounds: FakeSounds(),
+      );
+      await loop.start();
+      loop.announce('[[click]]');
+      await session.start();
+      await settle();
+      await loop.finishSpeaking();
+      expect(mouth.spoken, ['Hold the line.', 'Agent, this is Mum.']);
+      expect(audio.played, ['click'.length, 160, 'scrambler'.length, 160]);
       await loop.dispose();
       await session.dispose();
     },

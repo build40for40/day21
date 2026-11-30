@@ -4,6 +4,9 @@ import 'package:day21/handlers/handlers.dart';
 import 'package:day21/mission/mission.dart';
 import 'package:day21/mission/uk_time.dart';
 import 'package:day21/services.dart';
+import 'package:day21/voice/livekit/livekit_voice_service.dart';
+import 'package:day21/voice/voice_service.dart';
+import 'package:day21/voice/worker_voice_service.dart';
 
 import 'support/fakes.dart';
 import 'support/fixtures.dart';
@@ -112,6 +115,24 @@ void main() {
     );
     expect(controller.mission?.title, 'TIN DRUM');
     expect(controller.history.single.status, MissionStatus.stoodDown);
+  });
+
+  test('the next call goes on the voice stack the test panel picked', () async {
+    final controller = await fakeController(now: now);
+    const setup = CallSetup(handlerId: 'mum', stage: 'capture');
+    expect(controller.callStack, isNull);
+    expect(controller.callFor(setup), isA<WorkerVoiceService>());
+
+    for (final stack in CallStack.values.skip(1)) {
+      await controller.setCallStack(stack);
+      final call = controller.callFor(setup);
+      expect(call, isA<LiveKitVoiceService>());
+      expect((call as LiveKitVoiceService).stack, stack.id);
+    }
+
+    await controller.setCallStack(CallStack.worker);
+    expect(controller.callFor(setup), isA<WorkerVoiceService>());
+    expect(controller.services.store.callStack, 'worker');
   });
 
   test('finishing early earns the pride lines, on time gets the rest', () {

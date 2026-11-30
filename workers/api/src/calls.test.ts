@@ -5,6 +5,7 @@ import type { LiveKitEnv } from "./livekit";
 import { CORE } from "./prompts/shared";
 import { STAGE_BRIEFS, endCall, fileMission } from "./prompts/stages";
 import { newInstall } from "./testing";
+import { handlerVoice } from "./voices";
 
 const URL = "https://build40for40.com/day21/api/v1/calls";
 const live: LiveKitEnv = { ...env, LIVEKIT_URL: "wss://fake-project.livekit.example", LIVEKIT_API_KEY: "APIfake", LIVEKIT_API_SECRET: "fake-livekit-secret" };
@@ -77,7 +78,7 @@ describe("POST /calls", () => {
     const { room, agent_name, brief } = dispatches[0];
     expect(room).toBe(out.room);
     expect(agent_name).toBe("day21-voice");
-    expect(brief).toMatchObject({ v: 2, stack: "claude-elevenlabs", handler: "mum", stage: "check_in", max_minutes: MAX_CALL_MINUTES });
+    expect(brief).toMatchObject({ v: 3, stack: "claude-elevenlabs", handler: "mum", stage: "check_in", max_minutes: MAX_CALL_MINUTES });
     for (const layer of [CORE, STAGE_BRIEFS.check_in, "SILVER KITE", "The car stops on the bypass with the kids in it.", "Ask whether the car is at the pump yet."]) {
       expect(brief.instructions).toContain(layer);
     }
@@ -95,6 +96,25 @@ describe("POST /calls", () => {
     await handleCall(callRequest(body), { ...live, VOICE_STACK: "openai-realtime" });
     expect(dispatches.map((d) => d.brief.stack)).toEqual(["gemini-live", "openai-realtime"]);
     expect(await failure(handleCall(callRequest({ ...body, stack: "Not A Stack!" }), live))).toMatchObject({ status: 400, body: { error: "invalid_call" } });
+  });
+
+  it("secures the line before the handler speaks, in the handler's voice where the stack can, and sounds only where it can't", async () => {
+    const dispatches = fakeLiveKit();
+    await handleCall(callRequest(body), live);
+    await handleCall(callRequest({ ...body, stack: "gemini-live" }), live);
+    const [pipeline, realtime] = dispatches.map((d) => d.brief);
+    expect(handlerVoice("mum")?.ritual?.open).toContain(pipeline.ritual);
+    expect(pipeline.instructions).toContain("As the line connected, the app played them this");
+    expect(pipeline.instructions).toContain("# Sounds on the line\n\nYou can play a sound");
+    expect(realtime.ritual).toBe("[[scrambler]]");
+    expect(realtime.instructions).toContain("This line can't play sounds");
+  });
+
+  it("plays no ritual on the first ever briefing, which starts at the switchboard, and a click on the closing call", async () => {
+    const dispatches = fakeLiveKit();
+    await handleCall(callRequest({ handler: "mum", stage: "capture", now: body.now, first_call: true }), live);
+    await handleCall(callRequest({ ...body, stage: "final" }), live);
+    expect(dispatches.map((d) => d.brief.ritual)).toEqual(["", "[[click]]"]);
   });
 
   it("needs an install id and a real mission, and says when the line can't be opened", async () => {

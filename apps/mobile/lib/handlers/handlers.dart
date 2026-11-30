@@ -104,4 +104,12 @@ const mum = Handler(
       'Fine. Tea, then the next job.',
     ],
   }),
+  ritual: HandlerRitual(
+    open: [
+      'Securing line. [[scrambler]] Line is secure.',
+      'One moment. Scrambling. [[scrambler]] We are clear.',
+      'Securing the line. [[scrambler]] Secure.',
+    ],
+    closing: '[[click]]',
+  ),
 );

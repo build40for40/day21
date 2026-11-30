@@ -4,7 +4,9 @@ import { HttpError, instant, isPlainObject, text } from "./http";
 import { MAX_HORIZON_MS, ToolInputError, toCallEnd, toFiledMission, toMissionClose, type CallEnd, type FiledMission, type MissionClose } from "./mission";
 import { CORE } from "./prompts/shared";
 import { FINAL_WINDOW_MINUTES, STAGE_BRIEFS, STAGE_TOOLS } from "./prompts/stages";
-import { castFor, isHandlerId, isStage, type Stage } from "./prompts/theme";
+import { PLAIN_WORDS, castFor, isHandlerId, isStage, type Slot, type Stage } from "./prompts/theme";
+import { cue } from "./sounds";
+import { isRitual } from "./voices";
 import { humanDuration, londonSpoken } from "./time";
 
 export const MAX_MESSAGES = 60;
@@ -51,6 +53,8 @@ export interface TurnRequest {
   purpose: string;
   /** Final: the person already said it's done on the call that led here. */
   knownOutcome?: "success";
+  /** What the app played as the line connected, before the handler spoke: one of the handler's ritual lines, or empty. */
+  ritual: string;
 }
 
 /** What the phone reads off the stream, one JSON object per server-sent event named after its type. */
@@ -112,26 +116,52 @@ export function parseTurnRequest(input: unknown): TurnRequest {
     trigger: input.trigger === "user" ? "user" : "scheduled",
     purpose: text(input, "purpose", 400, "invalid_turn", { optional: true }),
     knownOutcome: input.known_outcome === "success" ? "success" : undefined,
+    ritual: typeof input.ritual === "string" && isRitual(input.handler, input.ritual) ? input.ritual : "",
   };
 }
 
 /** The handler's character and world: everything a theme swap changes. */
-export function castBriefing(handler: string, stage: Stage): string {
+export function castBriefing(handler: string, stage: Stage, { sounds = true }: { sounds?: boolean } = {}): string {
   const { theme, persona } = castFor(handler);
   const lines = [
     "# Your character and world",
     theme.world,
-    theme.words,
     `Always call the person "${theme.player}". Never give them a name, a gender, an age or a description, and never guess at one.`,
     persona.character,
-    `# How this call plays in your world`,
+    "# Your world's words",
+    "Say these aloud in place of the plain words the briefs above use. The goal, stakes and intel you file are read on a busy screen, so those stay in plain words.",
+    (Object.keys(PLAIN_WORDS) as Slot[]).map((slot) => `- ${PLAIN_WORDS[slot]}: ${theme.words[slot]}`).join("\n"),
+    "# How this call plays in your world",
     theme.scenes[stage],
     `Your delivery on this call: ${persona.delivery[stage]}`,
   ];
   if (stage === "capture") lines.push(`The title you give the task: ${theme.title}`);
   if (stage === "check_in") lines.push(`If they call it off: ${theme.endings.stoodDown}`);
   if (stage === "final") lines.push(`The closing script on success: ${theme.endings.success}`, `The closing script on failure: ${theme.endings.failure}`);
+  const playbook = theme.playbook[stage].map((piece) => `${piece.moment}:\n${piece.lines.map((line) => `- ${line}`).join("\n")}`);
+  lines.push(
+    "# Your playbook for this call",
+    "These set pieces are what make you you. Use them at their moments: say a line as written, or write a fresh one in the same shape with this task's facts. Never the same line twice on one call.",
+    ...playbook,
+    "# How it sounds",
+    "A reference call in your voice. Copy the voice and the shape, never the facts.",
+    theme.examples[stage],
+  );
+  const cues = theme.sounds;
+  if (sounds && cues.length) {
+    lines.push(
+      "# Sounds on the line",
+      `You can play a sound by writing its cue between two sentences, exactly as shown. Only these, only at their moment, and no more than two on a call:\n${cues.map((s) => `- ${cue(s.id)}: ${s.when}`).join("\n")}`,
+    );
+  } else {
+    lines.push("# Sounds on the line", "This line can't play sounds. Leave out every cue in double square brackets above, and never write one.");
+  }
   return lines.join("\n\n");
+}
+
+/** How a ritual line reads to the handler: the words, with each sound described. */
+function described(ritual: string): string {
+  return ritual.replace(/\[\[([a-z]+)\]\]/g, "(the $1 sound)").replace(/\s{2,}/g, " ").trim();
 }
 
 const when = (date: Date) => londonSpoken(date);
@@ -142,8 +172,9 @@ function relative(target: Date, now: Date): string {
 }
 
 /** The facts of this moment: the clock, the task and why the call is happening. */
-export function liveBriefing({ stage, now, mission, recentTitles, firstCall, trigger, purpose, knownOutcome }: TurnRequest): string {
+export function liveBriefing({ stage, now, mission, recentTitles, firstCall, trigger, purpose, knownOutcome, ritual }: TurnRequest): string {
   const lines = ["# Right now", `It is ${when(now)}, UK time.`];
+  if (ritual) lines.push(`As the line connected, the app played them this before you said a word: "${described(ritual)}" That's done: carry straight on from it, and don't repeat it.`);
   if (stage === "capture" || !mission) {
     lines.push(`The latest deadline the app can hold is ${londonSpoken(new Date(now.getTime() + MAX_HORIZON_MS))}, 24 hours from now. Nothing you file is later than the deadline.`);
     lines.push(firstCall ? "This is their first ever call." : "They have called before: this is not their first call.");
@@ -213,8 +244,8 @@ export function turnRequest(request: TurnRequest): Anthropic.MessageCreateParams
     stream: true,
     system: [
       { type: "text", text: CORE },
-      { type: "text", text: castBriefing(request.handler, request.stage) },
-      { type: "text", text: STAGE_BRIEFS[request.stage], cache_control: { type: "ephemeral" } },
+      { type: "text", text: STAGE_BRIEFS[request.stage] },
+      { type: "text", text: castBriefing(request.handler, request.stage), cache_control: { type: "ephemeral" } },
       { type: "text", text: liveBriefing(request) },
     ],
     tools: [STAGE_TOOLS[request.stage]],

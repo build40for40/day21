@@ -1,6 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { onDay } from "../../src/mission";
 import { fromLondonWall, londonWall } from "../../src/time";
+import { ritualFor } from "../../src/voices";
 import { liveBriefing, runTurn, type CallLine, type MissionContext, type TurnEvent, type TurnRequest } from "../../src/turn";
 import { CALLER_MODEL, client, textOf } from "./client";
 import type { CallerLine, MissionFixture, Run, Scenario, Turn } from "./types";
@@ -85,6 +86,7 @@ export async function play(scenario: Scenario, carried: { turns: Turn[]; at: Dat
       trigger: scenario.trigger ?? "scheduled",
       purpose: scenario.purpose ?? "",
       knownOutcome: scenario.knownOutcome,
+      ritual: carried ? "" : ritualFor(handler, scenario.stage, scenario.firstCall ?? false, () => 0),
     };
     if (!briefing) briefing = liveBriefing(request);
 

@@ -34,6 +34,20 @@ void main() {
     expect(reloaded.history.single.status, MissionStatus.success);
   });
 
+  test('keeps the voice stack the test panel picked', () async {
+    final file = MemoryJsonFile();
+    final store = MissionStore(file);
+    await store.load();
+    await store.setCallStack('gemini-live');
+
+    final reloaded = MissionStore(file);
+    await reloaded.load();
+    expect(reloaded.callStack, 'gemini-live');
+    await reloaded.setCallStack(null);
+    await reloaded.load();
+    expect(reloaded.callStack, isNull);
+  });
+
   test('only one mission is open at a time', () async {
     final store = MissionStore(MemoryJsonFile());
     await store.load();
@@ -53,6 +67,7 @@ void main() {
     expect(store.history, isEmpty);
     expect(store.handlerId, 'wren');
     expect(store.clockSkew, const Duration(minutes: 1));
+    expect(store.callStack, isNull);
   });
 
   test('starts fresh from a broken file', () async {

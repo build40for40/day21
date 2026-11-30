@@ -3,6 +3,7 @@ import 'dart:async';
 import '../api/api_client.dart';
 import '../call/mission_session.dart';
 import '../handlers/handlers.dart';
+import 'sounds.dart';
 import 'voice.dart';
 import 'voice_loop.dart';
 import 'voice_service.dart';
@@ -65,20 +66,28 @@ class WorkerVoiceService implements VoiceService {
   Stream<VoiceEvent> get events => _events.stream;
 
   @override
-  String? get lastAssistantLine => _session.lastHandlerLine;
+  String? get lastAssistantLine {
+    final line = _session.lastHandlerLine;
+    return line == null ? null : stripCues(line);
+  }
 
   @override
   Future<void> connect() async {
     _calls = _session.states.listen((_) => _publish());
     final voice = this.voice;
     if (!setup.typed && voice != null && await voice.isReady()) {
-      final loop = _loop = voice.loopFor(
-        _session,
-        handlerById(setup.handlerId),
-      );
+      final handler = handlerById(setup.handlerId);
+      final loop = _loop = voice.loopFor(_session, handler);
       _voiceStates = loop.states.listen((_) => _publish());
       _publish();
       await loop.start();
+      final ritual =
+          handler.ritual?.forCall(setup.stage, firstCall: setup.firstCall) ??
+          '';
+      if (loop.running && ritual.isNotEmpty) {
+        loop.announce(ritual);
+        _session.ritual = ritual;
+      }
     }
     await _session.start();
   }
@@ -212,8 +221,11 @@ class WorkerVoiceService implements VoiceService {
       handsFree: handsFree,
       micTrouble: micTrouble,
       muted: _muted,
-      lines: call.lines,
-      reply: call.busy ? call.reply : '',
+      lines: [
+        for (final line in call.lines)
+          line.fromHandler ? CallLine.handler(stripCues(line.text)) : line,
+      ],
+      reply: call.busy ? stripCues(call.reply) : '',
       partial: voice.partial,
       result: result,
       error: failed ? (call.error?.friendly ?? 'Line trouble') : null,

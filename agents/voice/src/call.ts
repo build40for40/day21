@@ -6,6 +6,8 @@ export interface CallBrief {
   stage: string;
   instructions: string;
   opening: string;
+  /** Played before the handler speaks, with `[[sound]]` cues. Empty for none. */
+  ritual: string;
   /** The stage's one tool, with its JSON Schema as the Worker wrote it. */
   tool: { name: string; description: string; inputSchema: Record<string, unknown> };
   elevenlabsVoiceId: string | null;
@@ -40,6 +42,7 @@ export function parseCallBrief(metadata: string): CallBrief {
     stage: text("stage"),
     instructions: text("instructions"),
     opening: text("opening"),
+    ritual: typeof input.ritual === "string" ? input.ritual : "",
     tool: { name: tool.name, description: tool.description, inputSchema: schema as Record<string, unknown> },
     elevenlabsVoiceId: typeof input.elevenlabs_voice_id === "string" && input.elevenlabs_voice_id ? input.elevenlabs_voice_id : null,
     maxMinutes: typeof minutes === "number" && minutes > 0 ? minutes : DEFAULT_MAX_MINUTES,

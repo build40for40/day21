@@ -2,6 +2,7 @@ import { type JobContext, ServerOptions, cli, defineAgent, llm, voice } from "@l
 import { fileURLToPath } from "node:url";
 import { parseCallBrief } from "./call.ts";
 import { Latency } from "./latency.ts";
+import { soundStream, cuesIn, stripCues, withSounds } from "./sounds.ts";
 import { resolveStack } from "./stacks.ts";
 
 const AGENT_NAME = process.env.LIVEKIT_AGENT_NAME || "day21-voice";
@@ -13,6 +14,13 @@ const TOOL_INVALID = 2422;
 
 function log(event: string, fields: Record<string, unknown>): void {
   console.log(JSON.stringify({ event: `day21.${event}`, ...fields }));
+}
+
+/** Plays the handler's sound cues where they fall in what it says. Only a pipeline stack's speech comes through here. */
+class HandlerAgent extends voice.Agent {
+  override async ttsNode(...[text, settings]: Parameters<voice.Agent["ttsNode"]>) {
+    return withSounds(text, (words) => voice.Agent.default.ttsNode(this, words, settings));
+  }
 }
 
 export default defineAgent({
@@ -28,7 +36,7 @@ export default defineAgent({
     const session = new voice.AgentSession(stack.build(process.env, call));
 
     let caller: Awaited<ReturnType<JobContext["waitForParticipant"]>> | undefined;
-    const agent = new voice.Agent({
+    const agent = new HandlerAgent({
       instructions: call.instructions,
       tools: {
         [call.tool.name]: llm.tool({
@@ -52,7 +60,7 @@ export default defineAgent({
             // Capture's read-back is what they hear: a pipeline says it word for
             // word, and a realtime model is handed it to say.
             const readBack = typeof input.read_back === "string" ? input.read_back.trim() : "";
-            if (readBack && stack.kind === "realtime") return `Filed. Now say this to them, word for word, and nothing else: ${readBack}`;
+            if (readBack && stack.kind === "realtime") return `Filed. Now say this to them, word for word, and nothing else: ${stripCues(readBack)}`;
             if (readBack) session.say(readBack, { allowInterruptions: false });
             throw new voice.StopResponse();
           },
@@ -120,6 +128,13 @@ export default defineAgent({
       return "ok";
     });
     caller = await ctx.waitForParticipant();
+    // The line is secured before the handler speaks. A realtime model speaks
+    // in its own voice, so it gets the sounds alone.
+    if (stack.kind === "realtime") {
+      for (const id of cuesIn(call.ritual)) session.say("", { audio: soundStream(id), addToChatCtx: false, allowInterruptions: false });
+    } else if (call.ritual) {
+      session.say(call.ritual, { addToChatCtx: false, allowInterruptions: false });
+    }
     session.generateReply({ userInput: call.opening });
   },
 });

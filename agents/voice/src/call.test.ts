@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { parseCallBrief } from "./call.ts";
 
 const sent = {
-  v: 2,
+  v: 3,
   stack: "claude-elevenlabs",
   handler: "mum",
   stage: "check_in",
   instructions: "You are Mum.",
   opening: "Speak first.",
+  ritual: "Securing line. [[scrambler]] Line is secure.",
   tool: { name: "end_call", description: "Ends the check-in.", input_schema: { type: "object", properties: {} } },
   elevenlabs_voice_id: "fake-voice-id",
   max_minutes: 30,
@@ -21,6 +22,7 @@ describe("parseCallBrief", () => {
       stage: "check_in",
       instructions: "You are Mum.",
       opening: "Speak first.",
+      ritual: "Securing line. [[scrambler]] Line is secure.",
       tool: { name: "end_call", description: "Ends the check-in.", inputSchema: { type: "object", properties: {} } },
       elevenlabsVoiceId: "fake-voice-id",
       maxMinutes: 30,
@@ -28,8 +30,8 @@ describe("parseCallBrief", () => {
   });
 
   it("fills in what's optional", () => {
-    const { stack: _stack, elevenlabs_voice_id: _voice, max_minutes: _minutes, ...rest } = sent;
-    expect(parseCallBrief(JSON.stringify(rest))).toMatchObject({ stack: "", elevenlabsVoiceId: null, maxMinutes: 45 });
+    const { stack: _stack, elevenlabs_voice_id: _voice, max_minutes: _minutes, ritual: _ritual, ...rest } = sent;
+    expect(parseCallBrief(JSON.stringify(rest))).toMatchObject({ stack: "", elevenlabsVoiceId: null, maxMinutes: 45, ritual: "" });
   });
 
   it("refuses a dispatch with no briefing", () => {
