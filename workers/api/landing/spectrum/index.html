@@ -205,16 +205,6 @@ main,footer,.in{position:relative;z-index:1}
 
 /* the hero is a blueprint again: the grid, with the HQ's plan drawn on it */
 .hero{background-image:linear-gradient(var(--blue) 1px,transparent 1px),linear-gradient(90deg,var(--blue) 1px,transparent 1px),linear-gradient(var(--blue2) 1px,transparent 1px),linear-gradient(90deg,var(--blue2) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px;background-position:-1px -1px}
-/* the HQ, drawn as a blueprint along the bottom of the hero */
-.hq{position:absolute;left:0;right:0;bottom:0;width:100%;height:min(300px,34vw);z-index:0;pointer-events:none;opacity:.7}
-.hq .l{fill:none;stroke:#8FB0D6;stroke-width:1}
-.hq .f{fill:none;stroke:#8FB0D6;stroke-width:.6;opacity:.5}
-.hq .w{fill:none;stroke:#8FB0D6;stroke-width:1;stroke-dasharray:10 8;opacity:.6}
-.hq .b{fill:#C9A55C}
-.hq text{font:500 10.5px "IBM Plex Mono",monospace;letter-spacing:.14em;fill:#8FB0D6}
-.hq text.dim{opacity:.55}
-.hq .bg{stroke:var(--bg);stroke-width:3}
-@media (max-width:860px){.hq{display:none}}
 
 /* try the demo: beside the phone on wide screens, above it otherwise */
 .try{order:-1;white-space:nowrap;display:grid;gap:4px;justify-items:center;background:none;border:0;cursor:pointer;color:var(--brass);font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px}
@@ -242,7 +232,7 @@ main,footer,.in{position:relative;z-index:1}
 </div>
 
 <main>
-  <section class="hero"><svg class="hq" viewBox="0 0 1440 300" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><rect class="l" x="100" y="40" width="620" height="200"/><rect class="f" x="105" y="45" width="610" height="190"/><line class="l" x1="100" y1="140" x2="170" y2="140"/><line class="l" x1="200" y1="140" x2="330" y2="140"/><line class="l" x1="360" y1="140" x2="450" y2="140"/><line class="l" x1="480" y1="140" x2="560" y2="140"/><line class="l" x1="100" y1="170" x2="150" y2="170"/><line class="l" x1="180" y1="170" x2="300" y2="170"/><line class="l" x1="330" y1="170" x2="440" y2="170"/><line class="l" x1="470" y1="170" x2="560" y2="170"/><line class="l" x1="300" y1="40" x2="300" y2="140"/><line class="l" x1="420" y1="40" x2="420" y2="140"/><line class="l" x1="560" y1="40" x2="560" y2="240"/><line class="l" x1="260" y1="170" x2="260" y2="240"/><line class="l" x1="420" y1="170" x2="420" y2="240"/><line class="l" x1="480" y1="170" x2="480" y2="240"/><path class="f" d="M170 140 A30 30 0 0 0 200 110"/><path class="f" d="M330 140 A30 30 0 0 0 360 110"/><path class="f" d="M450 140 A30 30 0 0 0 480 110"/><path class="f" d="M150 170 A30 30 0 0 1 180 200"/><path class="f" d="M300 170 A30 30 0 0 1 330 200"/><path class="f" d="M440 170 A30 30 0 0 1 470 200"/><path class="f" d="M560 150 A20 20 0 0 1 580 170"/><line class="bg" x1="560" y1="150" x2="560" y2="170"/><line class="f" x1="424" y1="178" x2="476" y2="178"/><line class="f" x1="424" y1="186" x2="476" y2="186"/><line class="f" x1="424" y1="194" x2="476" y2="194"/><line class="f" x1="424" y1="202" x2="476" y2="202"/><line class="f" x1="424" y1="210" x2="476" y2="210"/><line class="f" x1="424" y1="218" x2="476" y2="218"/><line class="f" x1="424" y1="226" x2="476" y2="226"/><line class="f" x1="424" y1="234" x2="476" y2="234"/><path class="f" d="M484 174 L556 236 M556 174 L484 236"/><rect class="f" x="600" y="110" width="80" height="60" rx="30"/><text x="200" y="95" text-anchor="middle">BRIEFING ROOM</text><text x="360" y="95" text-anchor="middle">MUM'S OFFICE</text><text x="490" y="95" text-anchor="middle">COMMS</text><text x="640" y="80" text-anchor="middle">SITUATION ROOM</text><text x="180" y="210" text-anchor="middle">ARCHIVE</text><text x="340" y="210" text-anchor="middle">CANTEEN</text><text x="450" y="250" text-anchor="middle">STAIRS</text><text x="520" y="250" text-anchor="middle">LIFT</text><text x="330" y="160" text-anchor="middle" class="dim">CORRIDOR</text><circle class="b" cx="360" cy="112" r="3.5"/><path class="l" d="M100 24 H720 M100 18 v12 M720 18 v12"/><text x="410" y="16" text-anchor="middle">62 M</text><path class="l" d="M740 40 V240 M734 40 h12 M734 240 h12"/><text x="752" y="144">20 M</text><path class="l" d="M800 92 L812 60 L824 92 L812 84 Z"/><text x="812" y="108" text-anchor="middle">N</text><text x="100" y="276">SPECTRUM HQ · LEVEL -2 · OPERATIONS</text></svg><div class="in hero-grid">
+  <section class="hero"><div class="in hero-grid">
     <div class="hero-copy">
       <h1>Your to-do list.<br><span class="gold">Now a mission.</span></h1>
       <p class="lede">Tell Mum the one thing you can't miss today. She'll remind you, and if it's still not done, she'll ring you and stay on the line until it is.</p>
