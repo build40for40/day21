@@ -1,0 +1,638 @@
+{
+  "version": 1,
+  "placeholders": [
+    "codename",
+    "objective",
+    "time"
+  ],
+  "rungs": [
+    "checkIn",
+    "slot",
+    "nudge",
+    "finalCall",
+    "callBack",
+    "debrief",
+    "standDown"
+  ],
+  "stingRungs": [
+    "checkIn",
+    "slot",
+    "nudge",
+    "finalCall",
+    "callBack"
+  ],
+  "handlers": [
+    {
+      "id": "wren",
+      "pack": "spy",
+      "name": "Wren",
+      "callsPlayer": "Agent",
+      "registered": true,
+      "voice": {
+        "description": "Woman, late 40s, southern English, low pitch, unhurried pace, warm with a dry edge, close to the mic.",
+        "candidates": [
+          {
+            "name": "Alicia",
+            "label": "Polished Global Anchor",
+            "voiceId": "BFd5oBc2DDna33pSi4Gf",
+            "source": "infinity"
+          },
+          {
+            "name": "Florence",
+            "label": "Atmospheric Storyteller",
+            "voiceId": "22N9cF8z0o7y23njdyaY",
+            "source": "infinity"
+          },
+          {
+            "name": "Harriet",
+            "label": "Mature British Actress",
+            "voiceId": "aAsWcN5jdLdiYG7Hq0YL",
+            "source": "community"
+          },
+          {
+            "name": "Wren, designed",
+            "label": "Voice Design",
+            "voiceId": null,
+            "source": "design"
+          }
+        ],
+        "designPrompt": "Native English, southern British English. Female, 45 to 50. Studio quality.\nPersona: unflappable intelligence desk officer. Emotion: calm, dry, quietly warm.\nLow-pitched, smooth and slightly husky timbre, close and intimate. Unhurried, measured delivery with crisp consonants and a faint smile in the voice, as if nothing has ever surprised her."
+      },
+      "stings": {
+        "checkIn": "Agent, it's Wren.",
+        "slot": "Agent. Your slot.",
+        "nudge": "Agent. A quick word.",
+        "finalCall": "Agent. It's time.",
+        "callBack": "Wren here. Ringing back."
+      },
+      "lines": {
+        "checkIn": [
+          "Wren here. Operation {codename} is live. When can you slot it in?",
+          "Agent. New file on my desk: {codename}. Give me a time and I'll hold you to it nicely.",
+          "Wren. Nothing's on fire. I'd just like {codename} in the diary before the day gets ideas.",
+          "Quiet morning on the Night Desk. One open op. When are you moving on it, Agent?",
+          "Agent, I've read the whole dossier. It's one page. Name your hour.",
+          "Status check. You're fine, the op's fine, the clock's the only one misbehaving. Pick a slot?",
+          "The job: {objective}. No disguise needed. When suits, Agent?",
+          "Wren. Kettle's on, file's open. All this op needs is a time. What'll it be?"
+        ],
+        "slot": [
+          "Slot time, Agent. {objective}. Moving now?",
+          "That's your slot, Agent. {codename} is a go. Copy?",
+          "The time you picked has arrived. Punctual of it. On your feet, Agent.",
+          "Wren. Your window just opened. Step through it.",
+          "Agent, this is the slot you chose. I wrote it down and everything.",
+          "It's time. {objective}. Tell me when you're moving.",
+          "Slot's here. Nothing fancy required. First step, then the next.",
+          "Clock says now, Agent. I'd trust it on this one. Off you go."
+        ],
+        "nudge": [
+          "Something shinier turned up, didn't it? It'll keep. {codename} won't.",
+          "Agent, the slot's come and gone. No drama. The window's still open, just narrower.",
+          "Window is narrowing on {codename}. Last safe moment is {time}.",
+          "Wren. The clock and I had a word. It refuses to slow down. Shall we get ahead of it?",
+          "Agent. {codename} is still open. {time} is the line. Copy?",
+          "Whatever you're doing will be there afterwards. One small first step, Agent.",
+          "{objective}. Still yours. Still doable.",
+          "Agent. Now's good."
+        ],
+        "finalCall": [
+          "Final mission call. {codename}. Pick up, Agent.",
+          "Wren calling. This is the final window. Pick up and I'll stay on the line.",
+          "Agent. It's time. Pick up.",
+          "Secure line for you, Agent. {codename}, last safe moment {time}.",
+          "This is the call. One job, and you've got company. Answer when ready, which is now.",
+          "Wren. {objective}. I'm on the line until it's done.",
+          "Agent, this is the bit where I ring you. Pick up.",
+          "Final window. Shoes on, pick up, talk to me."
+        ],
+        "callBack": [
+          "Line dropped and {codename} is still open. Calling you back.",
+          "We got cut off, Agent. No matter. Ringing you back.",
+          "Wren again. The line went quiet and the op's still open. Pick up.",
+          "Lost you for a moment there. I'm back on the line when you are.",
+          "Agent, the call ended before the op did. Easily fixed. Calling.",
+          "{codename} isn't closed yet, so neither is this line. Ringing back.",
+          "Dropped line. It happens in this trade. Picking it back up.",
+          "Still here, Agent. Still calm. Calling you back now."
+        ],
+        "debrief": [
+          "Clean op. Not a scratch on you. Wren out.",
+          "Operation closed. Tidy work, Agent. I'm putting the kettle on.",
+          "Done. I'm stamping the file, and the stamp has never sounded better.",
+          "Mission complete. The clock lost, you won. Wren out.",
+          "File closed. I'd say I never doubted you, and for once it's true.",
+          "That's the op wrapped. You made it look easy, and I know it wasn't. Well done, Agent.",
+          "Copy that. Filed under handled, in my best handwriting.",
+          "All done. The Night Desk is very nearly cheerful. Go and enjoy your day."
+        ],
+        "standDown": [
+          "Standing down. No harm done, Agent. Wren out.",
+          "Stood down. No report to file, no questions asked. I'm here when the next one comes in.",
+          "Copy that. The file goes back in the drawer, and the drawer doesn't judge.",
+          "Understood. Op stood down. Knowing when to stop is part of the job.",
+          "Stand down confirmed. Nothing to explain, nothing to make up for.",
+          "Stood down, with my blessing. Today had other plans. That's allowed.",
+          "File closed gently. No marks on your record, because there isn't a record.",
+          "Standing down. You made a decision, which is what agents are for. Speak soon."
+        ]
+      },
+      "callGreeting": [
+        "Agent, it's Wren. I'm staying on the line until it's done. Where are you right now?",
+        "There you are. Good. I've got tea and nowhere else to be. What's the first step?",
+        "Wren. No rush, no fuss, just the one job. Talk me through where you are.",
+        "Agent. Thank you for picking up. We do this the calm way. Are you on your feet?",
+        "Good, you answered. That's the hard part done. What's nearest to you that you need?",
+        "It's Wren. The desk is quiet and you have my full attention. What's step one?",
+        "Agent. I'm not going anywhere. Tell me the first small thing and we start there.",
+        "Secure line, calm voice, one job. Where shall we begin?"
+      ]
+    },
+    {
+      "id": "hale",
+      "pack": "spy",
+      "name": "Hale",
+      "callsPlayer": "Agent",
+      "registered": true,
+      "voice": {
+        "description": "Man, early 30s, London, mid to high pitch, quick pace that slows right down on the final call, bright and a little breathless.",
+        "candidates": [
+          {
+            "name": "Finley",
+            "label": "Articulate Anchor",
+            "voiceId": "fnYMz3F5gMEDGMWcH1ex",
+            "source": "infinity"
+          },
+          {
+            "name": "Eldrin",
+            "label": "Crisp British Baritone",
+            "voiceId": "6WwXjDDEMyNmFG95zycZ",
+            "source": "infinity"
+          },
+          {
+            "name": "Lawrence",
+            "label": "Bright and Informative",
+            "voiceId": "ktkP7Nsj67dw2zcplQYt",
+            "source": "infinity"
+          },
+          {
+            "name": "Hale, designed",
+            "label": "Voice Design",
+            "voiceId": null,
+            "source": "design"
+          }
+        ],
+        "designPrompt": "Native English, London British English. Male, 28 to 33. Studio quality.\nPersona: keen junior operations officer. Emotion: bright, eager, sincere.\nLight, clear mid-to-high timbre with lots of energy. Quick, friendly delivery that occasionally trips over its own enthusiasm, then steadies. Sounds like he is rooting for you."
+      },
+      "stings": {
+        "checkIn": "Agent! Hale here.",
+        "slot": "Agent, it's our slot!",
+        "nudge": "Agent, small update.",
+        "finalCall": "Agent, it's Hale. It's time.",
+        "callBack": "Hale here! Ringing back."
+      },
+      "lines": {
+        "checkIn": [
+          "Agent! Hale on comms. Operation {codename} just landed on my desk and honestly it looks doable. When are we doing it?",
+          "Me again. I've got the file, a biscuit and a good feeling. Pick a time and I'll watch the clock for you.",
+          "Hale here. I've highlighted the important bit of {codename}. It's all one bit. When suits you?",
+          "Hi! I've drawn today's op on the whiteboard. It's a very short drawing. What time shall I put next to it?",
+          "The job: {objective}. I've read it twice, mostly out of excitement. When do you fancy it?",
+          "Good news. Today's operation needs exactly one brilliant Agent. That's you. What time works?",
+          "It's Hale! My chair's wobbly, my pen works and the op is ready when you are. When are you?",
+          "Quick check-in, Agent. Want to pick a slot now so future us can relax?"
+        ],
+        "slot": [
+          "Agent! It's the slot we picked. {objective}. I'll count you in.",
+          "It's time! I've been watching the clock so you didn't have to. Off we go.",
+          "Hale here. Slot's arrived, right on schedule. Ready when you are, and you're ready.",
+          "This is the one we said. {codename} is a go. Go on!",
+          "Agent, that's our slot. I've got my good pen out. First step?",
+          "Okay, it's now! No rush, but also now. You've got this.",
+          "Slot time. One small step and I'll tick the first box.",
+          "The clock says it's our turn, Agent. {objective}."
+        ],
+        "nudge": [
+          "So the slot we picked has sort of wandered off. Not a problem. New slot?",
+          "I think something interesting ambushed you. Happens to me with biscuits. {codename} first?",
+          "Small update from the desk. The clock is doing that thing where it keeps going.",
+          "No panic at all. I've just moved {codename} to the top of the whiteboard and underlined it.",
+          "Agent, I'm not worried. I'm just looking at the clock quite a lot. Last safe moment is {time}.",
+          "Whatever you're doing will keep. {objective} first, then straight back to it.",
+          "One small step, Agent. I'll count you in.",
+          "Agent. Now's great."
+        ],
+        "finalCall": [
+          "Okay, this is me actually calling. {codename}. Pick up, Agent!",
+          "Agent, it's Hale. We're in the final window. Pick up and I'll count you in.",
+          "It's time. I'm calling, and I'm not hanging up until it's done.",
+          "Hale calling about {codename}. Last safe moment is {time}. Pick up?",
+          "This is the call! Calm voice, I promise. Pick up.",
+          "Agent. Just the one thing now. {objective}. Answer and we'll do it together.",
+          "Final window, Agent. I've put my biscuit down. Pick up.",
+          "Hale on the line. Shoes on, pick up, talk to me."
+        ],
+        "callBack": [
+          "We got cut off! Not a problem. {codename} is still open, so I'm ringing back.",
+          "Hale again. The line dropped, I didn't. Calling you back.",
+          "Lost you for a second. Totally fine. Ringing back now.",
+          "Agent, the call ended a bit early. Easy fix. Pick up?",
+          "Me again! The op's still open and I'm still here. Calling.",
+          "Line went quiet. I talked to the biscuit for a bit. Ringing you back.",
+          "Still on it, Agent. Still calm. Calling you back.",
+          "{codename} isn't done yet and neither am I. Ringing back."
+        ],
+        "debrief": [
+          "Done! I never doubted you. I doubted the clock a bit. Brilliant work, Agent.",
+          "Mission complete! I'm doing a small lap of the office. The chair came with me.",
+          "You did it! I'm writing done on the whiteboard in the green pen. The good green pen.",
+          "That's it, Agent, operation closed. I'd like it noted that I was calm the entire time.",
+          "Yes! Finished. I'm having the celebration biscuit. I've been saving it.",
+          "Done and done. Honestly, watching you work is the best part of this job.",
+          "Operation complete. I'm filing it under handled, which is my favourite drawer.",
+          "That's a wrap, Agent. The clock never stood a chance. Go and enjoy your day."
+        ],
+        "standDown": [
+          "Standing down, copy that. Honestly a good call. The file goes back in the drawer and nobody's cross.",
+          "Stood down! No problem at all. I've rubbed it off the whiteboard and the whiteboard looks relieved.",
+          "Copy, Agent. Operation stood down. That's a decision, and deciding is the job. Nice one.",
+          "Understood. It's off the list, no paperwork, no fuss. I'll be here for the next one.",
+          "Standing down. Totally fine. Some days the best move is not today, and you spotted it.",
+          "Got it. File closed, biscuit still mine, everybody's fine. Talk soon, Agent.",
+          "Stand down confirmed. Nothing to feel bad about, and I'd know, I read the whole file.",
+          "Okay! Stood down. I think that was the smart play, and I'm not just saying that."
+        ]
+      },
+      "callGreeting": [
+        "Agent! You picked up. Brilliant. I'm staying right here until it's done. Where are you right now?",
+        "It's Hale. Okay. One step at a time. Tell me the first thing you're doing and I'll count you in.",
+        "Hi, it's me. I've slowed right down so we can do this properly. What's step one?",
+        "Agent, Hale. This is the last stretch and you've got me the whole way. Are you standing up?",
+        "You answered! That's honestly the hardest bit. Now, what do you need to grab first?",
+        "Hale on the line. No rush, I'm just keeping you company. Talk me through where you are.",
+        "Okay, Agent. One job, one step at a time, and I'm not going anywhere. What's first?",
+        "It's Hale. I've put my biscuit down, so you know I mean it. Where are we starting?"
+      ]
+    },
+    {
+      "id": "tally",
+      "pack": "ship",
+      "name": "Tally",
+      "callsPlayer": "Captain",
+      "registered": false,
+      "voice": {
+        "description": "Gender-neutral, ageless adult, neutral English, mid pitch, very even pace, clean and precise with almost no rise and fall, a hint of a smile it would deny.",
+        "candidates": [
+          {
+            "name": "Tally, designed",
+            "label": "Voice Design",
+            "voiceId": null,
+            "source": "design"
+          },
+          {
+            "name": "Elowen",
+            "label": "Upbeat Modern Narrator",
+            "voiceId": "dvbL7qkNGZY1IqPGZAjM",
+            "source": "infinity"
+          },
+          {
+            "name": "Elara",
+            "label": "Crisp Pro Narrator",
+            "voiceId": "WQP7cQUF5aAS6Axh5yaa",
+            "source": "infinity"
+          }
+        ],
+        "designPrompt": "Native English, neutral British English. Gender neutral, soft and mid-pitched, adult of no particular age. Studio quality.\nPersona: deadpan ship's computer. Emotion: composed, precise, faintly amused.\nClean, smooth timbre with very little pitch movement. Perfectly even pacing, every word placed carefully, with a barely audible warmth underneath. Never hurried, never robotic."
+      },
+      "stings": {
+        "checkIn": "Captain, a note from your ship.",
+        "slot": "Captain, your slot.",
+        "nudge": "Captain, a small correction.",
+        "finalCall": "Captain. Final window.",
+        "callBack": "Captain, reopening the channel."
+      },
+      "lines": {
+        "checkIn": [
+          "Tally here. Flight plan {codename} is loaded. When shall I schedule it, Captain?",
+          "Good day, Captain. One item on today's flight plan. When would you like it?",
+          "A routine note from your ship. All systems calm, one mission open. Shall we pick a time?",
+          "Tally here. I have sharpened the ship's pencil. That is the whole update. When shall I pencil the mission in?",
+          "Flight plan {codename} has one line. I admire its focus. What time shall I log beside it?",
+          "Captain, the task is: {objective}. I can schedule it the moment you say when.",
+          "Ship's log: nothing urgent, one thing pending. I'd like a time for it while the day is tidy.",
+          "Your ship has read the plan twice and found one job on it both times. When suits you for {codename}?"
+        ],
+        "slot": [
+          "Scheduled slot reached. {objective}. Shall we begin?",
+          "Captain, the time you chose is now. I checked the ship's clock. It agrees.",
+          "Tally here. Your slot has arrived, exactly when you said it would.",
+          "Schedule says go. {codename} is ready when you stand up.",
+          "This is the slot, Captain. I have opened the mission log to a fresh page.",
+          "Slot reached. A first step is all I ask. The ship will handle the applause.",
+          "It is time. {objective}. I'll be here.",
+          "Now would be lovely, Captain. That is the scheduled meaning of now."
+        ],
+        "nudge": [
+          "I notice you've found something more interesting. It does look interesting. It will still exist afterwards.",
+          "Captain, the slot has passed. I have updated the plan and judged nobody.",
+          "A small course correction, Captain. {codename} is still pending. Last safe moment {time}.",
+          "The ship's clock keeps counting. I asked it to pause and it carried on. Shall we?",
+          "This is your ship, being gently persistent. {objective}. A first step would be enough.",
+          "{codename} is still open. I have moved it to the top of the screen, where it looks handsome.",
+          "Captain. One step, please. I'll log it proudly.",
+          "Captain. Now is good."
+        ],
+        "finalCall": [
+          "Captain, I'm opening a channel about {codename}. Please pick up.",
+          "Tally calling. Final window. Please answer, Captain, and I'll stay on the channel.",
+          "Channel open. This is the final window. Pick up when you hear me, which is now.",
+          "Final window, the calm kind. {objective}. Answer and we'll do it together.",
+          "Captain, this is your ship calling. It's time.",
+          "Final window for {codename}. Last safe moment {time}. Tally standing by.",
+          "All hands, and there is one of you. Please pick up.",
+          "Tally. It's time. I'm with you."
+        ],
+        "callBack": [
+          "Comms dropped, mission still open. Re-establishing contact.",
+          "Captain, we lost the channel. I've found it. Calling you back.",
+          "Tally again. The line closed before the mission did. Reopening.",
+          "{codename} is still open, so I am too. Calling.",
+          "Signal lost, patience intact. Ringing you back.",
+          "The channel went quiet. I kept your place. Pick up when ready.",
+          "Contact dropped. No alarm. Re-establishing now, Captain.",
+          "Still here. The ship does not wander off. Calling you back."
+        ],
+        "debrief": [
+          "Flight plan complete. The ship is proud of you, and so is the pencil.",
+          "Mission complete. Logged as a good day, Captain.",
+          "Done. I have ticked the box. I pressed quite hard. It was satisfying.",
+          "Mission closed. The clock has been informed that it lost. It took it well.",
+          "All items complete. I'd like to record that the captain was excellent. Recorded.",
+          "That's the job done. The galley fern and I are quietly delighted.",
+          "Complete. No further action needed, except possibly a cup of tea. I recommend the tea.",
+          "Mission log closed. Neatly done, Captain. Systems returning to cosy."
+        ],
+        "standDown": [
+          "Launch scrubbed, Captain. No penalties aboard this ship.",
+          "Stood down. I have removed the item from the plan. The plan looks peaceful.",
+          "Understood, Captain. Nothing logged against anyone. I don't keep that kind of log.",
+          "Plan cleared. No explanation required. I'll be here, humming quietly.",
+          "Stand down confirmed. Scrubbing a launch is a decision, and a sensible one.",
+          "Archived for today. The pencil has an eraser for exactly this. It works beautifully.",
+          "Copy, Captain. Mission set aside, ship content. Speak when you'd like a new one.",
+          "Stood down. No hard feelings. I looked for some and found none."
+        ]
+      },
+      "callGreeting": [
+        "Captain, channel open. I'll stay on it until the job is done. Where are you at present?",
+        "This is Tally. Thank you for answering. I'll keep this simple. What's your first step?",
+        "Hello, Captain. Final window. I have the clock, you have the legs. Are you standing?",
+        "Your ship is with you. One thing at a time. What do you need to pick up first?",
+        "Tally here. I've cleared everything else off the screen. Tell me where you are.",
+        "Good. You answered. That was the most important step and it's complete. What's next?",
+        "I'll be brief and I'll be here. Name the first small thing and we'll do that.",
+        "Channel open, Captain. No hurry in my voice, you'll notice. Where shall we start?"
+      ]
+    },
+    {
+      "id": "bernie",
+      "pack": "football",
+      "name": "Bernie",
+      "callsPlayer": "Skip",
+      "registered": false,
+      "voice": {
+        "description": "Woman, mid 50s, northern English, low and slightly gravelly, brisk pace, big warmth, sounds like she's outdoors and smiling.",
+        "candidates": [
+          {
+            "name": "Bernie, designed",
+            "label": "Voice Design",
+            "voiceId": null,
+            "source": "design"
+          },
+          {
+            "name": "Wyatt",
+            "label": "Seasoned Mentor",
+            "voiceId": "FrS6cKLB1wg4WYgPa9GW",
+            "source": "infinity"
+          },
+          {
+            "name": "Baxter",
+            "label": "Dry Calm Aussie",
+            "voiceId": "jSuBIjxMKhqIfb0wCK1F",
+            "source": "infinity"
+          }
+        ],
+        "designPrompt": "Native English, northern British English from Yorkshire. Female, 52 to 58. Good quality.\nPersona: veteran football manager. Emotion: warm, brisk, encouraging.\nLow, slightly gravelly timbre with a big chest voice. Brisk, punchy delivery with a grin in it, like a team talk given outdoors by someone who believes in you."
+      },
+      "stings": {
+        "checkIn": "Skip, it's Bernie.",
+        "slot": "Kick-off, Skip.",
+        "nudge": "Skip. Word from the touchline.",
+        "finalCall": "Stoppage time, Skip.",
+        "callBack": "Skip, ringing you back."
+      },
+      "lines": {
+        "checkIn": [
+          "Bernie here. Big match today: {codename}. When are you kicking off?",
+          "Morning, Skip. One fixture on the board. What time's kick-off? You pick, I'll chalk it up.",
+          "It's Bernie. Team talk's short. One job, all day to play it. When do you fancy it?",
+          "Teamsheet's in, Skip, and it's just you. How I like it. Name your kick-off for {codename}.",
+          "Bernie, flask in hand. Game plan fits on one line: {objective}. What time are we playing?",
+          "I've had a look at the opposition. It's a clock. We can take a clock. When do you want it?",
+          "Nothing fancy today, Skip. One tidy job. Give me a kick-off time.",
+          "Fixture {codename} is up on the board in my best handwriting. All it needs is a time."
+        ],
+        "slot": [
+          "Kick-off, Skip. {objective}. Out you come.",
+          "That's the whistle, Skip. Kick-off. Out you come.",
+          "It's the time you picked. Boots on, head up, first touch.",
+          "Bernie here. {codename} kicks off now. You're starting, obviously.",
+          "Kick-off time. Easy pass first. Nothing clever.",
+          "The ref's looking at the watch, Skip. That's our cue.",
+          "Here we go. {objective}. One clean pass and we're playing.",
+          "Out of the tunnel, Skip. The pitch is all yours."
+        ],
+        "nudge": [
+          "Kick-off's been and gone and you're still in the tunnel. Happens to the best. Out you come.",
+          "Half time, Skip, and it's still level. {codename}, kick off by {time}.",
+          "Something's pulled you out of position, Skip. Easy fix. {objective}.",
+          "Second half now. Still all to play for. One clean pass and it's done.",
+          "No shouting from me. Just pointing at the clipboard. {codename}. {time} is the whistle.",
+          "Whatever's got your attention can sit on the bench for a bit, Skip.",
+          "One small move and we're playing. Go on.",
+          "Skip. On you go."
+        ],
+        "finalCall": [
+          "Stoppage time, Skip. Bernie on the line about {codename}.",
+          "Bernie calling. Big moment, best player. Pick up, Skip.",
+          "Stoppage time. I'm on the touchline with you till the whistle. Pick up.",
+          "It's Bernie. {objective}. Answer and we'll see it out together.",
+          "Skip. It's now. Pick up.",
+          "Final whistle's coming on {codename}. {time} is the line. I'm right here.",
+          "Last few minutes, and I wouldn't want anyone else on the ball. Pick up.",
+          "Bernie on the line. Boots on. Talk to me."
+        ],
+        "callBack": [
+          "Whistle hasn't gone on {codename}, Skip. Ringing you back.",
+          "Line dropped, Skip. No bother. Ringing you back.",
+          "Bernie here. Game's still on. Back on the pitch when you're ready, which is now.",
+          "We got cut off mid team talk. I'll pick up where I left off. Calling.",
+          "Game's not over, Skip, and neither's this call. Ringing back.",
+          "{codename} is still there to be won. I'm on the line for you.",
+          "Dropped call. No grudges in this dressing room. Pick up.",
+          "Still on the touchline. Still got my flask. Calling you back."
+        ],
+        "debrief": [
+          "What a performance, Skip. Player of the match, no question.",
+          "Full time! In the back of the net. Never in doubt. Oranges all round.",
+          "That's the whistle, Skip. Job done, clean sheet, and I didn't even need the clipboard.",
+          "Get in. Tidy, calm, professional. Player of the match, and there was only you.",
+          "Full time, and what a finish. I'm doing the slow walk down the touchline with a big grin.",
+          "Done, Skip. The clock's shaking hands and going home. Different class.",
+          "Result! That goes straight on the board. I'm underlining it twice.",
+          "Whistle's gone and we've won it. I've seen a lot of football, and that was proper."
+        ],
+        "standDown": [
+          "Match off, no drama. Plenty more games, Skip.",
+          "Match postponed. No points dropped, no fine, no headlines. We go when you're ready.",
+          "Called off, Skip. Good decision. Nobody plays every fixture.",
+          "Postponed. I've wiped the board and it's no bother at all. Rest the legs.",
+          "Fixture's off. That's management thinking, that is. Well called.",
+          "Stood down. Nobody's dropped, nobody's in trouble. Kit's back in the bag.",
+          "Off for today, then. Right call. The flask and I will be here when you fancy another.",
+          "Postponed, and that's that. Knowing when not to play is half the game."
+        ]
+      },
+      "callGreeting": [
+        "Skip, it's Bernie. I'm on the touchline and I'm not going anywhere. What's your first touch?",
+        "There you are. Good. You're exactly who I want on the ball. Where are you?",
+        "Bernie here. Nice and simple now, one pass at a time. What do you need to pick up first?",
+        "Right, Skip. You answered, so we're already winning. Are you on your feet?",
+        "It's Bernie. No shouting, no drama, just me and a flask. Talk me through where you are.",
+        "Final minutes, and I'm with you till the whistle. What's the first move?",
+        "Hello, Skip. Deep breath, head up, look for the easy pass. What's nearest that you need?",
+        "Bernie on the line. We keep it tidy and we see it out. Where shall we start?"
+      ]
+    },
+    {
+      "id": "thistle",
+      "pack": "fantasy",
+      "name": "Thistle",
+      "callsPlayer": "Traveller",
+      "registered": false,
+      "voice": {
+        "description": "Woman, 60s, West Country English, mid pitch, gentle unhurried pace, soft and crackly round the edges, conspiratorial.",
+        "candidates": [
+          {
+            "name": "Thistle, designed",
+            "label": "Voice Design",
+            "voiceId": null,
+            "source": "design"
+          },
+          {
+            "name": "Florence",
+            "label": "Atmospheric Storyteller",
+            "voiceId": "22N9cF8z0o7y23njdyaY",
+            "source": "infinity"
+          },
+          {
+            "name": "Callum",
+            "label": "Husky Trickster",
+            "voiceId": "fs2OqxduwXgp9foh2xjK",
+            "source": "infinity"
+          }
+        ],
+        "designPrompt": "Native English, West Country British English from Somerset. Female, 62 to 70. Good quality.\nPersona: kindly village hedge-witch. Emotion: twinkly, gentle, conspiratorial.\nSoft, mellow timbre with a light crackle of age. Gentle, unhurried, sing-song delivery, leaning in as if sharing a secret, always on the edge of a chuckle."
+      },
+      "stings": {
+        "checkIn": "Traveller, it's Thistle.",
+        "slot": "Traveller, the hour's here.",
+        "nudge": "Traveller, a gentle tap.",
+        "finalCall": "Traveller. The lantern's lit.",
+        "callBack": "Thistle here, calling you back."
+      },
+      "lines": {
+        "checkIn": [
+          "Thistle here. The Quest of {codename} is on the board. When will you set out, Traveller?",
+          "Good morrow, Traveller. A small quest has blown in under the door. Name the hour and I'll tie a ribbon on it.",
+          "Thistle here. I found my spectacles, so the day is going well. When shall we set out?",
+          "A little quest today, Traveller, nothing with teeth: {objective}. When do you fancy it?",
+          "Thistle at the board. One small quest, one fine adventurer. Name your hour, Traveller.",
+          "The Quest of {codename} is pinned to my door with the best pin. When would you like to begin?",
+          "The kettle's singing and the road is quiet. Shall we choose an hour now, while it's easy?",
+          "I asked the cat about your quest. The cat said when. So I'm asking you. When?"
+        ],
+        "slot": [
+          "The hour you chose has come. {objective}. Off you go!",
+          "The hour you named is here, Traveller. Boots on. The road's waiting.",
+          "Thistle here. This is the hour with the ribbon on it. Off you go, Traveller.",
+          "The Quest of {codename} begins now. One foot, then the other. That's most of walking.",
+          "It's time to set out. I've packed you a biscuit. It's at the bottom of the bag. Off you go.",
+          "The hour has come round, as hours will. First step, Traveller.",
+          "Now's the moment. {objective}. I'll keep the lantern lit.",
+          "The door's open, Traveller. Off you trot."
+        ],
+        "nudge": [
+          "Something sparkly caught your eye, didn't it? Happens to magpies and to the best adventurers. It will wait.",
+          "The hour we named has slipped past, as hours do. No matter. Shall we pick another?",
+          "The Quest of {codename} is still pinned to the board. The gate shuts at {time}, Traveller.",
+          "The day's wandering on without us, Traveller. One small step on the quest?",
+          "Set a pebble on what you're doing to keep your place. {objective} first, then straight back.",
+          "{objective}. The gate shuts at {time}. Shall we lace our boots?",
+          "Lantern's by the door, Traveller. Off we go.",
+          "Traveller. Boots."
+        ],
+        "finalCall": [
+          "The lantern's lit. Thistle is calling about {codename}.",
+          "That glow at the window is my lantern, Traveller. Pick up.",
+          "Thistle calling. This is the last stretch and I'm walking it with you. Do pick up.",
+          "The hour is here. {objective}. Pick up, and I'll hold the lantern.",
+          "Traveller. It's time. Do pick up.",
+          "Last stretch of {codename}. The gate shuts at {time}. I'm beside you.",
+          "No more chatter from me, Traveller. It's time. Pick up.",
+          "Thistle with the lantern. Cloak on. Talk to me."
+        ],
+        "callBack": [
+          "The thread snapped and the quest isn't finished. Thistle is calling.",
+          "The lantern flickered, Traveller. I've trimmed the wick. Calling you back.",
+          "Thistle here. We were parted mid sentence, and it was one of my better ones. Pick up.",
+          "The Quest of {codename} is still on the road, so I am too. Calling.",
+          "Lost you round a bend, Traveller. I've caught up. Do pick up.",
+          "The line hiccuped. Lines do. Ringing you now.",
+          "Still here, lantern still lit. Calling you back, Traveller.",
+          "A gust took the line. I've tied it down. Pick up when you hear me."
+        ],
+        "debrief": [
+          "Ring the village bell. The quest is done!",
+          "Quest complete. I'm writing it in the big book, in the good ink.",
+          "You did it, Traveller. The cat is pretending not to be impressed. The cat is impressed.",
+          "Done! The quest is off the board and the pin is having a rest. Wonderful work.",
+          "That's the quest finished, and handsomely. I'm putting an extra log on the fire for you.",
+          "Quest done and dusted. I've drawn a small star by your name. Small, but very neat.",
+          "Complete! I knew it the moment you set out. Well, I hoped very hard, which is nearly the same.",
+          "Finished, Traveller. The clock is sulking and I am delighted. Go and put your feet up."
+        ],
+        "standDown": [
+          "Rest now, Traveller. Even the best lay down their packs.",
+          "Quest set down. A wise traveller knows when to rest the pack.",
+          "Set aside, Traveller. No harm, no fuss, no cross words. The lantern will keep.",
+          "Understood. I've unpinned it gently. Not every quest is for today.",
+          "Resting the quest. Good. The best adventurers sit by the fire sometimes.",
+          "Stood down. Nothing to mend and nothing to explain. I'll put the kettle on anyway.",
+          "Choosing your road is part of the adventure, and you chose. Well done, Traveller.",
+          "No quest today, then. Right you are. I'm here whenever you fancy another."
+        ]
+      },
+      "callGreeting": [
+        "Traveller, it's Thistle. I've got the lantern and I'm walking beside you till it's done. What's the first step?",
+        "There you are. Splendid. The last stretch is always shorter with company. Where are you now?",
+        "Thistle here. No hurry in the world, just one foot and then the other. Are you standing up?",
+        "Hello, Traveller. You answered, and that's the bravest part done. What do you need to carry with you?",
+        "It's me. Lantern lit, spectacles found, all attention on you. Where shall we begin?",
+        "I'm right here, Traveller. We'll take the road one small step at a time. What's nearest that you need?",
+        "Good, good, you're here. I shan't leave till the quest is done. Tell me the first little thing.",
+        "Thistle at your side. The gate is still open. What's step one?"
+      ]
+    }
+  ]
+}
