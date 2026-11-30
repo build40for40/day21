@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 /// Spectrum's brand: black, bone and one line of brass, on a blueprint grid.
 ///
-/// Two typefaces. Inter is the app (headlines, buttons, body). IBM Plex Mono
-/// is the case file: codenames, times, labels, countdowns and Mum's lines,
-/// typed like a transcript. The website at build40for40.com/day21 uses the
-/// same palette and grid.
+/// Two typefaces, the same as the website at build40for40.com/day21.
+/// Newsreader is for headlines only, a few big words at a time. IBM Plex
+/// Mono, the case file, is everything else: body, buttons, labels, codenames,
+/// times, countdowns and Mum's lines, typed like a transcript.
 abstract final class Spectrum {
   static const black = Color(0xFF0B0B0C);
   static const surface = Color(0xFF18181B);
@@ -18,7 +18,7 @@ abstract final class Spectrum {
   static const gridLine = Color(0x0F84AAD6);
   static const gridMajor = Color(0x2484AAD6);
 
-  static const sans = 'Inter';
+  static const serif = 'Newsreader';
   static const mono = 'IBMPlexMono';
 
   /// Mum talking: typed, like a transcript on the file.
@@ -75,14 +75,19 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
     onErrorContainer: Spectrum.bone,
   );
 
-  // Headlines are Inter, tight and confident, like the website's case file.
+  // Headlines in Newsreader; everything else typed in Plex Mono. Only the
+  // Medium weight of each is bundled, so every style asks for w500.
   const serif = TextStyle(
-    fontFamily: Spectrum.sans,
-    fontWeight: FontWeight.w700,
+    fontFamily: Spectrum.serif,
+    fontWeight: FontWeight.w500,
     color: Spectrum.bone,
-    letterSpacing: -0.6,
+    letterSpacing: -0.4,
   );
-  const sans = TextStyle(fontFamily: Spectrum.sans, color: Spectrum.bone);
+  const sans = TextStyle(
+    fontFamily: Spectrum.mono,
+    fontWeight: FontWeight.w500,
+    color: Spectrum.bone,
+  );
   final text = TextTheme(
     displayLarge: serif.copyWith(fontSize: 54, height: 1.05),
     displayMedium: serif.copyWith(fontSize: 44, height: 1.05),
@@ -90,15 +95,15 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
     headlineLarge: serif.copyWith(fontSize: 32, height: 1.1),
     headlineMedium: serif.copyWith(fontSize: 28, height: 1.12),
     headlineSmall: serif.copyWith(fontSize: 24, height: 1.15),
-    titleLarge: sans.copyWith(fontSize: 19, fontWeight: FontWeight.w600),
-    titleMedium: sans.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
-    titleSmall: sans.copyWith(fontSize: 14, fontWeight: FontWeight.w500),
-    bodyLarge: sans.copyWith(fontSize: 16, height: 1.45),
-    bodyMedium: sans.copyWith(fontSize: 14, height: 1.45),
-    bodySmall: sans.copyWith(fontSize: 12.5, color: Spectrum.muted),
-    labelLarge: sans.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
-    labelMedium: sans.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
-    labelSmall: sans.copyWith(fontSize: 11.5, fontWeight: FontWeight.w500),
+    titleLarge: sans.copyWith(fontSize: 17),
+    titleMedium: sans.copyWith(fontSize: 15),
+    titleSmall: sans.copyWith(fontSize: 13.5),
+    bodyLarge: sans.copyWith(fontSize: 15, height: 1.55),
+    bodyMedium: sans.copyWith(fontSize: 13.5, height: 1.55),
+    bodySmall: sans.copyWith(fontSize: 12, color: Spectrum.muted),
+    labelLarge: sans.copyWith(fontSize: 14),
+    labelMedium: sans.copyWith(fontSize: 12.5),
+    labelSmall: sans.copyWith(fontSize: 11),
   );
 
   const pill = StadiumBorder();
@@ -106,7 +111,7 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
     useMaterial3: true,
     brightness: Brightness.dark,
     colorScheme: scheme,
-    fontFamily: Spectrum.sans,
+    fontFamily: Spectrum.mono,
     textTheme: text,
     scaffoldBackgroundColor: Spectrum.black,
     canvasColor: Spectrum.black,
@@ -128,9 +133,9 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
         disabledBackgroundColor: Spectrum.raised,
         shape: pill,
         textStyle: const TextStyle(
-          fontFamily: Spectrum.sans,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
+          fontFamily: Spectrum.mono,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
         ),
       ),
     ),
