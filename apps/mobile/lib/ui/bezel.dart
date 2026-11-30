@@ -6,7 +6,7 @@ import 'theme.dart';
 
 /// Spectrum's ring: a dive watch bezel.
 ///
-/// Sixty engraved ticks, a brass marker at twelve for the last safe moment,
+/// Sixty engraved ticks, a brass marker at twelve for the latest time to start,
 /// and a brass arc for the time left before it. A full ring is 12 hours, so
 /// a mission's arc shrinks towards the marker as the deadline gets close.
 /// [left] null draws the ring closed in brass (a call, or a finished
