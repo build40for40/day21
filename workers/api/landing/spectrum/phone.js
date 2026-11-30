@@ -43,7 +43,7 @@
      html:top("Secure line · listening")+
       '<div class="chat grow">'+
         '<div class="msg mum voice">Morning, Agent. What can’t we miss today?</div>'+
-        '<div class="msg you">Cancel the dog food before it renews tomorrow at nine. Ten minutes, I need my login.</div>'+
+        '<div class="msg you">Cancel the dog food subscription before it renews tomorrow at nine. Ten minutes, I need my login.</div>'+
         '<div class="msg mum voice">And if it renews?</div>'+
         '<div class="msg you">Another £38 of kibble.</div>'+
       '</div>'+
@@ -53,7 +53,7 @@
      html:'<p class="mono center" style="margin-top:28px">Mission file</p>'+
       '<h3 class="serif center" style="font-size:38px;line-height:1.05;margin:10px 0 0">Silent<br>Kibble</h3>'+
       '<dl class="rows">'+
-        '<div><dt>Objective</dt><dd>Cancel the dog food</dd></div>'+
+        '<div><dt>Objective</dt><dd>Cancel the dog food subscription</dd></div>'+
         '<div><dt>Deadline</dt><dd>Tomorrow 09:00</dd></div>'+
         '<div><dt>Start by</dt><dd class="mono" style="font-size:13px">21:00</dd></div>'+
         '<div><dt>Could trip you up</dt><dd>The “pause instead?” button</dd></div>'+
@@ -64,7 +64,7 @@
     {id:"mission",time:"09:40",title:"Mum checks in",caption:"One ring, one number, one task. You pick your slot.",
      html:'<p class="mono center" style="margin-top:14px">Silent Kibble</p>'+
       '<div class="ring-wrap" style="margin-top:22px">'+ring({kind:"count",hours:11.33,text:"11h 20m",big:40},220)+'</div>'+
-      '<p class="center serif" style="font-size:26px;line-height:1.1;margin-top:16px">Cancel the dog food</p>'+
+      '<p class="center serif" style="font-size:26px;line-height:1.1;margin-top:16px">Cancel the dog food subscription</p>'+
       '<p class="center muted">Start by 21:00</p>'+
       '<div class="grow"></div>'+
       '<span class="chip">Your slot: 19:30 · in your calendar</span>'+
@@ -80,7 +80,7 @@
      html:'<p class="mono center" style="margin-top:14px">Secure line</p>'+
       '<div class="ring-wrap" style="margin-top:34px">'+ring({kind:"call"},220)+'</div>'+
       '<p class="voice center" style="margin-top:28px">“Agent. Pick up. This is the one.”</p>'+
-      '<p class="center muted" style="font-size:12.5px;margin-top:4px">Silent Kibble · cancel the dog food</p>'+
+      '<p class="center muted" style="font-size:12.5px;margin-top:4px">Silent Kibble · cancel the dog food subscription</p>'+
       '<div class="grow"></div>'+
       '<div class="call-btns"><div class="no"><i></i>Later</div><div class="yes"><i></i>Answer</div></div>'},
 

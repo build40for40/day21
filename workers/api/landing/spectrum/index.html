@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spectrum</title>
-<meta name="description" content="Tell Mum the one thing you can't miss today. She checks in, reminds you, and when time's nearly up she rings you and stays on the line until it's done.">
+<meta name="description" content="That thing you keep forgetting to do is your mission now. Spectrum turns annoying, mundane jobs into a spy thriller, with Mum as your handler, one chore at a time.">
 <meta name="theme-color" content="#0B0B0C">
-<meta property="og:title" content="Spectrum: your to-do list, now a mission">
-<meta property="og:description" content="Tell Mum the one thing you can't miss today. She'll ring you until it's done.">
+<meta property="og:title" content="Spectrum: that thing you keep forgetting? It's your mission now">
+<meta property="og:description" content="You're a secret agent, Mum is your handler, and together you'll save the world, one chore at a time.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0B0C'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23F1EEE7' stroke-opacity='.25' stroke-width='3'/%3E%3Cpath d='M16 7a9 9 0 0 1 9 9' fill='none' stroke='%23C9A55C' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="phone.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -205,6 +205,17 @@ main,footer,.in{position:relative;z-index:1}
 }
 .try:hover span,.try:focus-visible span{text-decoration:underline;text-underline-offset:4px}
 .orders{font:500 clamp(1.6rem,3.6vw,2.2rem)/1.1 var(--voice);text-align:center;margin:44px 0 0;letter-spacing:-.01em}
+
+/* the hero headline is a whole question now, so it's a touch smaller */
+h1.mission{font-size:clamp(2.4rem,5.4vw,4rem);line-height:1.05}
+.hero-copy .lede+.lede{margin-top:12px}
+/* previous missions: case notes with a rubber stamp across them */
+.incidents{position:relative;margin:32px auto 28px;max-width:600px}
+.incidents ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.incidents li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding-block:14px;border-bottom:1px solid var(--rule);font:400 .95rem/1.55 var(--mono)}
+.incidents b{font:500 11px/1.9 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.incidents .stamp{position:absolute;left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%) rotate(-11deg);pointer-events:none;padding:10px 22px;border:3px solid rgba(180,72,60,.8);border-radius:6px;color:rgba(196,84,70,.9);font:600 clamp(1.1rem,3.4vw,1.7rem)/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;mix-blend-mode:screen;box-shadow:inset 0 0 0 2px rgba(180,72,60,.35)}
+@media (max-width:520px){.incidents li{grid-template-columns:1fr;gap:2px}}
 </style>
 </head>
 <body>
@@ -224,8 +235,9 @@ main,footer,.in{position:relative;z-index:1}
 <main>
   <section class="hero"><div class="in hero-grid">
     <div class="hero-copy">
-      <h1>Your to-do list.<br><span class="gold">Now a mission.</span></h1>
-      <p class="lede">Tell Mum the one thing you can't miss today. She'll remind you, and if it's still not done, she'll ring you and stay on the line until it is.</p>
+      <h1 class="mission">That thing you keep forgetting to do?<br><span class="gold">It's your mission now.</span></h1>
+      <p class="lede">You're a secret agent. The fate of the world is in your hands, and it all hinges on cancelling the dog food subscription, booking the dentist or filling up the tank.</p>
+      <p class="lede">Welcome to Spectrum, a top secret agency that turns the annoying, mundane jobs into a spy thriller. You're its newest agent, Mum is your handler, and together you'll save the world, one chore at a time.</p>
       <form class="signup" action="/api/forms/access" method="post" novalidate>
         <input type="hidden" name="app" value="spectrum">
         <label class="sr" for="hero-email">Email</label>
@@ -244,17 +256,18 @@ main,footer,.in{position:relative;z-index:1}
   </div></section>
 
   <section class="sec" style="padding-top:clamp(56px,9vw,96px)"><div class="in narrow">
-    <p class="code center">Case file 021 · Standing orders</p>
+    <p class="code center">Case file 001 · Previous missions</p>
     <h2 class="center" style="margin-top:10px">Sound familiar?</h2>
-    <ul class="familiar">
-      <li>Ran out of petrol, with the warning light on the whole time.</li>
-      <li>The passport form: filled in, signed, still in your bag.</li>
-      <li>The school pickup moved to 2pm. You remembered at 3, and paid the late fee.</li>
-      <li>The subscription you meant to cancel, renewed again.</li>
-    </ul>
-    <p class="lede center">You didn't forget because you don't care. Something shinier turned up, and life got in the way.</p>
-    <h3 class="orders">One day. One mission.</h3>
-    <p class="lede center">Spectrum isn't a to-do list. Your list can stay wherever it lives. Spectrum is for the one thing that can't slip today, and Mum keeps you on it until it's done.</p>
+    <div class="incidents">
+      <ol>
+        <li><b>Incident 001</b><span>Ran out of petrol, even with the warning light on.</span></li>
+        <li><b>Incident 002</b><span>Forgot to apply for the holiday visa. Filled in the form, signed it, never posted it.</span></li>
+        <li><b>Incident 003</b><span>Nursery closed early at 3pm. You only remembered at 4:30, and got hit with a big late fee.</span></li>
+        <li><b>Incident 004</b><span>The subscription you meant to cancel, renewed again.</span></li>
+      </ol>
+      <span class="stamp" aria-label="Stamped: mission completed">Mission completed</span>
+    </div>
+    <p class="lede center">You didn't forget because you don't care. Something shinier turned up and intercepted your attention. Now it's a spy game, and you don't want to let Mum down.</p>
   </div></section>
 
   <section class="sec" style="padding-top:0"><div class="in narrow">
