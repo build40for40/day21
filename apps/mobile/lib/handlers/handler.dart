@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/painting.dart';
 
 /// The moments a handler has lines for. Each one gets its own notification
@@ -38,6 +40,24 @@ class HandlerLines {
   List<String> operator [](LineRung rung) => pools[rung] ?? const [];
 }
 
+/// What plays as the line connects, before the handler says a word: one of
+/// [open] on a briefing or check-in, and [closing] on the closing call. The
+/// first ever briefing has none, because it starts at the switchboard. Cues
+/// like `[[scrambler]]` play as sounds.
+class HandlerRitual {
+  const HandlerRitual({required this.open, required this.closing});
+
+  final List<String> open;
+  final String closing;
+
+  /// The ritual for a call at [stage], or empty for none.
+  String forCall(String stage, {required bool firstCall, Random? random}) {
+    if (stage == 'final') return closing;
+    if ((stage == 'capture' && firstCall) || open.isEmpty) return '';
+    return open[(random ?? Random()).nextInt(open.length)];
+  }
+}
+
 /// One handler: a character within a genre pack, with a voice, a look and
 /// a pool of lines for every rung.
 class Handler {
@@ -51,6 +71,7 @@ class Handler {
     required this.color,
     required this.voice,
     required this.lines,
+    this.ritual,
   });
 
   /// Matches a persona in the Worker's `src/prompts/themes/` and the
@@ -70,6 +91,7 @@ class Handler {
   /// The on-device fallback voice.
   final HandlerVoice voice;
   final HandlerLines lines;
+  final HandlerRitual? ritual;
 }
 
 /// What the user is always called, whoever the handler is. Never gendered.

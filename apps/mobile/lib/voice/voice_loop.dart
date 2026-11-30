@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import '../call/mission_session.dart';
 import 'audio_io.dart';
 import 'sentences.dart';
+import 'sounds.dart';
 import 'speakable.dart';
 import 'speech_to_text.dart';
 import 'text_to_speech.dart';
@@ -111,12 +112,14 @@ class VoiceLoop {
     required this._textToSpeech,
     required this._session,
     this.settings = const VoiceLoopSettings(),
+    this._sounds,
     DateTime Function()? clock,
     StartTimer? startTimer,
   }) : _clock = clock ?? DateTime.now,
        _startTimer = startTimer ?? Timer.new;
 
   final AudioIO _audio;
+  final SoundBank? _sounds;
   final SpeechToText _speechToText;
   final TextToSpeech _textToSpeech;
   final MissionSession _session;
@@ -343,21 +346,37 @@ class VoiceLoop {
     _update();
   }
 
+  /// Plays [line] before the handler's first words, such as the ritual that
+  /// secures the line. Its cues play as sounds.
+  void announce(String line) {
+    if (_running) _speak(line);
+  }
+
   void _speak(String sentence) {
-    final text = speakable(sentence);
-    if (text.isEmpty) return;
+    final parts = splitCues(sentence);
+    if (parts.isEmpty) return;
     final generation = _speakGeneration;
-    final audio = _synthesis.then((_) async {
-      if (generation != _speakGeneration) return null;
-      try {
-        return await _textToSpeech.synthesize(text);
-      } on Object catch (e) {
-        _report(e);
-        return null;
-      }
-    });
-    _synthesis = audio;
-    _queue.add(audio);
+    for (final part in parts) {
+      final audio = _synthesis.then((_) async {
+        if (generation != _speakGeneration) return null;
+        try {
+          switch (part) {
+            case Words(:final text):
+              final words = speakable(text);
+              return words.isEmpty
+                  ? null
+                  : await _textToSpeech.synthesize(words);
+            case Sound(:final id):
+              return await _sounds?.load(id);
+          }
+        } on Object catch (e) {
+          _report(e);
+          return null;
+        }
+      });
+      _synthesis = audio;
+      _queue.add(audio);
+    }
     if (!_pumping) unawaited(_pump());
     _update();
   }

@@ -9,6 +9,7 @@ const call: CallBrief = {
   stage: "final",
   instructions: "You are Mum.",
   opening: "Speak first.",
+  ritual: "",
   tool: { name: "close_mission", description: "Closes the task.", inputSchema: { type: "object", properties: {} } },
   elevenlabsVoiceId: "fake-voice-id",
   maxMinutes: 45,

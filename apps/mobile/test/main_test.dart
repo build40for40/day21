@@ -302,4 +302,29 @@ void main() {
     expect(controller.clockSkew, Duration.zero);
     expect(escalation.scheduled, hasLength(4));
   });
+
+  testWidgets('the test panel switches the voice stack for the next call', (
+    tester,
+  ) async {
+    final controller = await launch(tester);
+    await tester.tap(find.byKey(const Key('test-panel')));
+    await settle(tester);
+    expect(
+      find.text('Voice for the next call. Build default: Phone + Worker.'),
+      findsOneWidget,
+    );
+    final worker = find.byKey(const Key('call-stack-worker'));
+    await tester.ensureVisible(worker);
+    expect(tester.widget<ChoiceChip>(worker).selected, isTrue);
+
+    await tester.tap(find.byKey(const Key('call-stack-gemini-live')));
+    await settle(tester);
+    expect(controller.callStack, CallStack.geminiLive);
+    expect(tester.widget<ChoiceChip>(worker).selected, isFalse);
+
+    await tester.tap(find.byKey(const Key('call-stack-reset')));
+    await settle(tester);
+    expect(controller.callStack, isNull);
+    expect(tester.widget<ChoiceChip>(worker).selected, isTrue);
+  });
 }

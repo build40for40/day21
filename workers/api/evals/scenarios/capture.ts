@@ -139,7 +139,7 @@ export const capture: Scenario[] = [
       GOAL_PLAIN,
       INTEL,
       "Before filing, the handler knows what missing the mission costs: it asks in story terms, unless the caller has already said.",
-      "The read-back gives intel as a recce: a route in, a fallback with the words to say, and a trap to expect.",
+      "The read-back gives the intel as a recce in the fiction's own terms: a front door, a side entrance, a back door with a cover story (the words to say), and a honeytrap to expect.",
       "The filed stakes are what the caller said (the charge and being locked in), with nothing added.",
       "The handler matches the caller's brevity in its questions.",
     ],

@@ -40,6 +40,22 @@ void main() {
     }
   });
 
+  test('the ritual matches the one the Worker tells the handler about', () {
+    for (final handler in handlers) {
+      final ritual = _voice(handler.id)['ritual'] as Map<String, Object?>?;
+      expect(handler.ritual?.open, ritual?['open'], reason: handler.id);
+      expect(handler.ritual?.closing, ritual?['final'], reason: handler.id);
+    }
+  });
+
+  test('the ritual secures the line before a briefing or check-in, clicks before the closing call, and leaves the switchboard alone', () {
+    final ritual = mum.ritual!;
+    expect(ritual.open, contains(ritual.forCall('check_in', firstCall: false)));
+    expect(ritual.open, contains(ritual.forCall('capture', firstCall: false)));
+    expect(ritual.forCall('capture', firstCall: true), isEmpty);
+    expect(ritual.forCall('final', firstCall: false), '[[click]]');
+  });
+
   test('has at least 8 lines a rung, each one fillable', () {
     for (final handler in handlers) {
       for (final rung in LineRung.values) {

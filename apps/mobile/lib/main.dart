@@ -18,7 +18,6 @@ import 'ui/ready_screen.dart';
 import 'ui/theme.dart';
 import 'voice/cloud/worker_text_to_speech.dart';
 import 'voice/fallback_text_to_speech.dart';
-import 'voice/livekit/livekit_voice_service.dart';
 import 'voice/voice.dart';
 
 Future<void> main() async {
@@ -44,14 +43,6 @@ Future<void> main() async {
         fallback: fallback,
       ),
     ),
-    callFactory: voiceProvider == 'livekit'
-        ? (setup, clock) => LiveKitVoiceService(
-            api: api,
-            setup: setup,
-            clock: clock,
-            stack: voiceStack.isEmpty ? null : voiceStack,
-          )
-        : null,
   );
   runApp(Day21App(controller: MissionController(services)));
 }

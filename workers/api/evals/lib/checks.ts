@@ -1,3 +1,5 @@
+import { castFor } from "../../src/prompts/theme";
+import { cuesIn } from "../../src/sounds";
 import { fromLondonWall, londonWall } from "../../src/time";
 import { wall } from "./run";
 import type { Check, Run } from "./types";
@@ -174,4 +176,12 @@ export function closesAfterDone(run: Run): Check {
   const next = run.followUp;
   const turns = next ? next.turns.length - run.turns.length : 0;
   return check("the final stage closes it as a success in one turn", next?.raw?.outcome === "success" && turns === 1, next ? `outcome ${String(next.raw?.outcome)}, ${turns} turns` : "no final stage ran");
+}
+
+/** Every sound cue the handler wrote is one its theme can play, and there are no more than two. */
+export function cuesKnown(run: Run): Check {
+  const allowed: string[] = castFor(run.scenario.handler ?? "mum").theme.sounds.map((s) => s.id);
+  const used = handlerTurns(run).flatMap((t) => cuesIn(t.text));
+  const unknown = used.filter((id) => !allowed.includes(id));
+  return check("only plays its own theme's sounds, at most two", unknown.length === 0 && used.length <= 2, used.length ? `played ${used.join(", ")}` : undefined);
 }

@@ -27,19 +27,27 @@ VoiceConnection connection({
 );
 
 void main() {
-  test('the transcript becomes call lines, spoken or typed', () {
-    final lines = linesFrom([
-      message('1', const lk.AgentTranscript(' Agent. Shoes on? ')),
-      message('2', const lk.UserTranscript('yes')),
-      message('3', const lk.UserInput('On my way')),
-      message('4', const lk.AgentTranscript('  ')),
-    ]);
-    expect(lines.map((l) => (l.fromHandler, l.text)), [
-      (true, 'Agent. Shoes on?'),
-      (false, 'yes'),
-      (false, 'On my way'),
-    ]);
-  });
+  test(
+    'the transcript becomes call lines, spoken or typed, without sound cues',
+    () {
+      final lines = linesFrom([
+        message('1', const lk.AgentTranscript(' Agent. Shoes on? ')),
+        message('2', const lk.UserTranscript('yes')),
+        message('3', const lk.UserInput('On my way')),
+        message('4', const lk.AgentTranscript('  ')),
+        message('5', const lk.AgentTranscript('Securing line. [[scrambler]] ')),
+        message('6', const lk.AgentTranscript('[[click]]')),
+        message('7', const lk.AgentTranscript('Mum out. [[cli')),
+      ]);
+      expect(lines.map((l) => (l.fromHandler, l.text)), [
+        (true, 'Agent. Shoes on?'),
+        (false, 'yes'),
+        (false, 'On my way'),
+        (true, 'Securing line.'),
+        (true, 'Mum out.'),
+      ]);
+    },
+  );
 
   test('the agent state becomes what the handler is doing', () {
     expect(assistantFrom(lk.AgentState.speaking), AssistantActivity.speaking);

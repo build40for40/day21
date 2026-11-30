@@ -55,4 +55,8 @@ describe("toMissionClose", () => {
     expect(toMissionClose({ outcome: "failure", debrief: " The clock won this one. " })).toEqual({ outcome: "failure", debrief: "The clock won this one." });
     expect(() => toMissionClose({ outcome: "draw" })).toThrow(ToolInputError);
   });
+
+  it("keeps sound cues off the screen", () => {
+    expect(toMissionClose({ outcome: "success", debrief: "File closed. Mum out. [[click]]" }).debrief).toBe("File closed. Mum out.");
+  });
 });

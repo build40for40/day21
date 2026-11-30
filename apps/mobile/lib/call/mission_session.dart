@@ -106,6 +106,10 @@ class MissionSession {
 
   /// Final: they've already said it's done.
   bool knownSuccess;
+
+  /// What the app played as the line connected, for the handler to carry on
+  /// from. Empty when nothing played.
+  String ritual = '';
   final DateTime Function() _clock;
 
   final _states = StreamController<CallState>.broadcast();
@@ -188,6 +192,7 @@ class MissionSession {
           lines: lines,
           now: _clock(),
           silent: silent,
+          ritual: ritual,
         )
         .listen(
           (event) {

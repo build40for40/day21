@@ -129,7 +129,15 @@
         "Mum. Line's clear. Go ahead, Agent.",
         "This is Mum. Keep it short, the line's not safe.",
         "Mum here, Agent. Where are we?"
-      ]
+      ],
+      "ritual": {
+        "open": [
+          "Securing line. [[scrambler]] Line is secure.",
+          "One moment. Scrambling. [[scrambler]] We are clear.",
+          "Securing the line. [[scrambler]] Secure."
+        ],
+        "final": "[[click]]"
+      }
     },
     {
       "id": "tally",

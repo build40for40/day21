@@ -83,7 +83,7 @@ class _CallScreenState extends State<CallScreen> {
   late final Handler _pack = widget.mission == null
       ? _c.handler ?? mum
       : handlerById(widget.mission!.handlerId);
-  late final VoiceService _call = _c.services.callFor(
+  late final VoiceService _call = _c.callFor(
     CallSetup(
       handlerId: _pack.id,
       stage: widget.stage,
@@ -95,7 +95,6 @@ class _CallScreenState extends State<CallScreen> {
       knownSuccess: widget.knownSuccess,
       typed: _c.typedCalls,
     ),
-    () => _c.now,
   );
   late final CallMetrics _metrics = CallMetrics(provider: _call.provider);
   final _typed = TextEditingController();

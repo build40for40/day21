@@ -1,10 +1,13 @@
 import 'package:day21/api/api_client.dart';
+import 'package:day21/handlers/handlers.dart';
+import 'package:day21/voice/voice.dart';
 import 'package:day21/voice/voice_service.dart';
 import 'package:day21/voice/worker_voice_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
 import '../support/fixtures.dart';
+import 'voice_loop_test.dart' show FakeAudio, FakeEars, FakeMouth, FakeSounds;
 
 WorkerVoiceService service(FakeWorker worker, {String stage = 'check_in'}) =>
     WorkerVoiceService(
@@ -50,6 +53,33 @@ void main() {
       await call.dispose();
     },
   );
+
+  test('on a spoken call it secures the line first, tells the handler, and keeps cues off the screen', () async {
+    final worker = FakeWorker(
+      turns: const [ScriptedTurn('Back in an hour. Mum out. [[click]]')],
+    );
+    final audio = FakeAudio();
+    final call = WorkerVoiceService(
+      api: worker.api,
+      setup: CallSetup(handlerId: 'mum', stage: 'check_in', mission: maya()),
+      voice: Voice(
+        audio: audio,
+        speechToText: FakeEars(),
+        textToSpeechFor: (_) => FakeMouth(),
+        sounds: FakeSounds(),
+      ),
+      clock: () => DateTime.utc(2026, 11, 30, 15, 31),
+    );
+    await call.connect();
+    await pumpEventQueue();
+
+    expect(mum.ritual!.open, contains(worker.requests.single['ritual']));
+    expect(audio.played.first, 160);
+    expect(audio.played, contains('scrambler'.length));
+    expect(call.state.lines.single.text, 'Back in an hour. Mum out.');
+    expect(call.lastAssistantLine, 'Back in an hour. Mum out.');
+    await call.dispose();
+  });
 
   test('typed words go to the handler', () async {
     final worker = FakeWorker(

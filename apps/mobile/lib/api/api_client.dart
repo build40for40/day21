@@ -175,6 +175,7 @@ class ApiClient {
     String purpose = '',
     bool knownSuccess = false,
     bool silent = false,
+    String ritual = '',
   }) async* {
     final request = http.Request('POST', Uri.parse('$base/missions/turn'))
       ..headers.addAll(_headers)
@@ -192,6 +193,7 @@ class ApiClient {
         ),
         'messages': [for (final line in lines) line.toJson()],
         'silent': silent,
+        if (ritual.isNotEmpty) 'ritual': ritual,
       });
     final http.StreamedResponse response;
     try {
