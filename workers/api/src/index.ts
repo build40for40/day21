@@ -7,12 +7,14 @@ import { TurnError, parseTurnRequest, runTurn, sse, type TurnEvent } from "./tur
 
 export { Limiter } from "./limits";
 
+const API_ROOT = "/day21/api";
 const MAX_BODY = 64 * 1024;
 const SSE_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform" };
 
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (!pathname.startsWith(`${API_ROOT}/`) && pathname !== API_ROOT) return env.ASSETS.fetch(request);
     try {
       if (pathname === `${BASE_PATH}/health`) {
         if (request.method !== "GET") return methodNotAllowed("GET");

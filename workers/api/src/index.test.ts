@@ -1,3 +1,4 @@
+import { SELF } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dossierSchema, toDossier } from "./brief";
@@ -41,6 +42,17 @@ const mission = {
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+describe("landing page", () => {
+  it("is served at /day21/ and leaves the API alone", async () => {
+    const page = await SELF.fetch("https://build40for40.com/day21/");
+    expect(page.status).toBe(200);
+    expect(page.headers.get("Content-Type")).toContain("text/html");
+    expect(await page.text()).toContain("<h1");
+    expect((await SELF.fetch("https://build40for40.com/day21", { redirect: "manual" })).status).toBe(307);
+    expect(await (await SELF.fetch("https://build40for40.com/day21/api/v1/health")).json()).toMatchObject({ ok: true });
+  });
 });
 
 describe("api", () => {

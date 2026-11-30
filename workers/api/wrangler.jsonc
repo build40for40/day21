@@ -7,9 +7,12 @@
   "secrets": {
     "required": ["ANTHROPIC_API_KEY"]
   },
+  // The landing page. landing/day21/index.html is served at /day21/, and the Worker hands anything
+  // outside the API to these files. Rename the folder and the routes when the app has a name.
+  "assets": { "directory": "./landing", "binding": "ASSETS" },
   "routes": [
-    { "pattern": "build40for40.com/day21/api", "zone_name": "build40for40.com" },
-    { "pattern": "build40for40.com/day21/api/*", "zone_name": "build40for40.com" }
+    { "pattern": "build40for40.com/day21", "zone_name": "build40for40.com" },
+    { "pattern": "build40for40.com/day21/*", "zone_name": "build40for40.com" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }]
