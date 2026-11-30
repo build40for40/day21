@@ -1,5 +1,6 @@
 import { isPlainObject } from "./http";
 import { FINAL_WINDOW_MINUTES, MAX_CHECK_INS } from "./prompts/stages";
+import { stripCues } from "./sounds";
 import { fromLondonWall, londonWall } from "./time";
 
 export const MAX_HORIZON_MS = 24 * 60 * 60_000;
@@ -50,9 +51,14 @@ export function onDay(day: unknown, time: unknown, now: Date): number | undefine
 }
 
 function str(raw: Record<string, unknown>, key: string, max: number): string {
-  const value = raw[key];
-  if (typeof value !== "string" || !value.trim()) throw new ToolInputError(`${key} was missing.`);
-  return value.trim().slice(0, max);
+  const value = shown(raw[key], max);
+  if (!value) throw new ToolInputError(`${key} was missing.`);
+  return value;
+}
+
+/** Text for the screen: a sound cue is only for speech. */
+function shown(value: unknown, max: number): string {
+  return typeof value === "string" ? stripCues(value).slice(0, max) : "";
 }
 
 /** The latest moment a check-in may ring: after it the app's closing call takes over. */
@@ -84,7 +90,7 @@ export function toFiledMission(raw: unknown, now: Date): FiledMission {
     checkIns.push({
       ms,
       at: new Date(ms).toISOString(),
-      line: typeof item.line === "string" ? item.line.trim().slice(0, 160) : "",
+      line: shown(item.line, 160),
       purpose: typeof item.purpose === "string" ? item.purpose.trim().slice(0, 300) : "",
     });
   }
@@ -95,8 +101,8 @@ export function toFiledMission(raw: unknown, now: Date): FiledMission {
     title: str(raw, "title", 60).toUpperCase(),
     goal: str(raw, "goal", 240),
     deadline: new Date(deadline).toISOString(),
-    stakes: typeof raw.stakes === "string" ? raw.stakes.trim().slice(0, 300) : "",
-    intel: typeof raw.intel === "string" ? raw.intel.trim().slice(0, 1_000) : "",
+    stakes: shown(raw.stakes, 300),
+    intel: shown(raw.intel, 1_000),
     check_ins: spaced.map(({ at, line, purpose }) => ({ at, line, purpose })),
   };
 }
@@ -117,5 +123,5 @@ export function toCallEnd(raw: unknown, now: Date, deadline: Date): CallEnd {
 export function toMissionClose(raw: unknown): MissionClose {
   if (!isPlainObject(raw)) throw new ToolInputError("The close wasn't an object.");
   if (raw.outcome !== "success" && raw.outcome !== "failure") throw new ToolInputError("The outcome wasn't one the app knows.");
-  return { outcome: raw.outcome, debrief: typeof raw.debrief === "string" ? raw.debrief.trim().slice(0, 300) : "" };
+  return { outcome: raw.outcome, debrief: shown(raw.debrief, 300) };
 }

@@ -11,6 +11,7 @@ import 'local/platform_text_to_speech.dart';
 import 'local/sherpa_models.dart';
 import 'local/sherpa_speech_to_text.dart';
 import 'model_downloader.dart';
+import 'sounds.dart';
 import 'speech_to_text.dart';
 import 'text_to_speech.dart';
 import 'voice_loop.dart';
@@ -68,6 +69,7 @@ class Voice {
     this.settings = const VoiceLoopSettings(),
     this.models = const [],
     this.downloader,
+    this.sounds,
   });
 
   /// The one place engines are chosen.
@@ -105,6 +107,7 @@ class Voice {
           ),
           models: stt.requiredModels,
           downloader: downloader,
+          sounds: SoundBank(),
         );
     }
   }
@@ -119,6 +122,9 @@ class Voice {
   /// What has to be downloaded before the first [VoiceLoop.start].
   final List<VoiceModel> models;
   final ModelDownloader? downloader;
+
+  /// The sound effects a handler can play on the line.
+  final SoundBank? sounds;
 
   int get downloadBytes => models.fold(0, (sum, m) => sum + m.bytes);
 
@@ -139,6 +145,7 @@ class Voice {
     textToSpeech: textToSpeechFor(handler),
     session: session,
     settings: settings,
+    sounds: sounds,
   );
 
   Future<void> dispose() async {

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { cuesKnown } from "./lib/checks";
 import { judge } from "./lib/judge";
 import { outDir, writePage, writeSummary, type Graded } from "./lib/report";
 import { play } from "./lib/run";
@@ -19,7 +20,7 @@ function suite(name: string, scenarios: Scenario[]) {
           all.push(graded);
           try {
             const run = (graded.run = await play(scenario));
-            graded.checks = scenario.checks(run);
+            graded.checks = [...scenario.checks(run), cuesKnown(run)];
             graded.judged = await judge(run.followUp ? { ...run.followUp, scenario, briefing: run.briefing } : run);
           } catch (e) {
             graded.error = e instanceof Error ? e.message : String(e);

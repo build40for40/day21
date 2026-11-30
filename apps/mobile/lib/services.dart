@@ -3,20 +3,52 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
+import 'config.dart';
 import 'escalation/escalation.dart';
 import 'handlers/handler.dart';
 import 'handlers/handlers.dart';
 import 'mission/mission.dart';
 import 'mission/mission_store.dart';
+import 'voice/livekit/livekit_voice_service.dart';
 import 'voice/voice.dart';
 import 'voice/voice_service.dart';
 import 'voice/worker_voice_service.dart';
 
-/// Builds a call. This is where a provider is chosen.
+/// Builds a call in place of the real ones, for tests.
 typedef CallFactory = VoiceService Function(
   CallSetup setup,
   DateTime Function() clock,
 );
+
+/// The voice stacks the test panel switches the call between: the original
+/// call through the Worker, or a LiveKit room asking for [id].
+enum CallStack {
+  worker('worker', 'Phone + Worker'),
+  claudeElevenLabs('claude-elevenlabs', 'Claude + ElevenLabs'),
+  geminiLive('gemini-live', 'Gemini Live'),
+  openaiRealtime('openai-realtime', 'OpenAI Realtime');
+
+  const CallStack(this.id, this.label);
+
+  final String id;
+  final String label;
+
+  static CallStack? byId(String? id) {
+    for (final stack in values) {
+      if (stack.id == id) return stack;
+    }
+    return null;
+  }
+
+  /// What the build picks with nothing chosen, from `DAY21_VOICE` and
+  /// `DAY21_VOICE_STACK`. Null is a LiveKit call that leaves the stack to
+  /// the Worker.
+  static CallStack? get buildDefault {
+    if (voiceProvider != 'livekit') return worker;
+    final named = byId(voiceStack);
+    return named == worker ? null : named;
+  }
+}
 
 /// Everything the screens need, swapped for fakes in tests.
 class Services {
@@ -36,14 +68,36 @@ class Services {
   /// Null where on-device speech isn't available: the call runs as text.
   final Voice? voice;
 
-  /// Null for the original call through the Worker, one turn at a time.
+  /// Replaces every real call when set.
   final CallFactory? callFactory;
   final DateTime Function() clock;
 
-  /// The call for [setup], timed by [clock], which is the app's own.
-  VoiceService callFor(CallSetup setup, DateTime Function() clock) =>
-      callFactory?.call(setup, clock) ??
-      WorkerVoiceService(api: api, setup: setup, voice: voice, clock: clock);
+  /// The call for [setup] on [stack], timed by [clock], which is the app's
+  /// own. A null [stack] is the build's own pick.
+  VoiceService callFor(
+    CallSetup setup,
+    DateTime Function() clock, {
+    CallStack? stack,
+  }) {
+    if (callFactory case final factory?) return factory(setup, clock);
+    final liveKit = stack == null
+        ? voiceProvider == 'livekit'
+        : stack != CallStack.worker;
+    if (!liveKit) {
+      return WorkerVoiceService(
+        api: api,
+        setup: setup,
+        voice: voice,
+        clock: clock,
+      );
+    }
+    return LiveKitVoiceService(
+      api: api,
+      setup: setup,
+      clock: clock,
+      stack: stack?.id ?? (voiceStack.isEmpty ? null : voiceStack),
+    );
+  }
 }
 
 /// The app's state and every move they can make: pick a handler, brief
@@ -65,6 +119,10 @@ class MissionController extends ChangeNotifier {
 
   /// Test panel: calls are typed instead of spoken.
   bool typedCalls = false;
+
+  /// Test panel: the voice stack for the next call. Null is the build's own
+  /// pick.
+  CallStack? get callStack => CallStack.byId(_store.callStack);
 
   void say(String text) =>
       messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
@@ -239,6 +297,15 @@ class MissionController extends ChangeNotifier {
     debrief = null;
     await accept(filed);
   }
+
+  Future<void> setCallStack(CallStack? stack) async {
+    await _store.setCallStack(stack?.id);
+    notifyListeners();
+  }
+
+  /// The call for [setup] on the chosen stack, on the app's clock.
+  VoiceService callFor(CallSetup setup) =>
+      services.callFor(setup, () => now, stack: callStack);
 
   void setTypedCalls(bool typed) {
     typedCalls = typed;

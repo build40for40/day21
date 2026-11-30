@@ -9,6 +9,7 @@ WORKDIR /app
 COPY package.json ./
 RUN pnpm install --prod --ignore-workspace --config.dangerouslyAllowAllBuilds=true
 COPY src ./src
+COPY sounds ./sounds
 RUN chown -R appuser:appuser /app
 USER appuser
 ENV NODE_ENV=production

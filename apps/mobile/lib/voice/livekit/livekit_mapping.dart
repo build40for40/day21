@@ -1,6 +1,7 @@
 import 'package:livekit_client/livekit_client.dart' as lk;
 
 import '../../api/api_client.dart';
+import '../sounds.dart';
 import '../voice_service.dart';
 
 /// The agent calls this on the phone with `{name, input}` each time the
@@ -24,11 +25,16 @@ AssistantActivity assistantFrom(lk.AgentState? state) => switch (state) {
 /// place while it's being spoken, so the last line may still be growing.
 List<CallLine> linesFrom(Iterable<lk.ReceivedMessage> messages) => [
   for (final message in messages)
-    if (message.content.text.trim().isNotEmpty)
-      message.content is lk.AgentTranscript
-          ? CallLine.handler(message.content.text.trim())
-          : CallLine.agent(message.content.text.trim()),
+    if (message.content is lk.AgentTranscript)
+      ?_handlerLine(message.content.text)
+    else if (message.content.text.trim().isNotEmpty)
+      CallLine.agent(message.content.text.trim()),
 ];
+
+CallLine? _handlerLine(String text) {
+  final shown = stripCues(text);
+  return shown.isEmpty ? null : CallLine.handler(shown);
+}
 
 VoiceConnection connectionFrom({
   required lk.ConnectionState room,

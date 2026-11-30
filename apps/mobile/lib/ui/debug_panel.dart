@@ -188,6 +188,11 @@ class _DebugPanelState extends State<DebugPanel> {
     await _refresh();
   }
 
+  Future<void> _stack(CallStack? stack) async {
+    await _c.setCallStack(stack);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _call(String stage, {PlannedAlert? alert, bool? userCalled}) {
     final mission = _c.mission;
     final index = alert?.payload.checkIn;
@@ -339,6 +344,31 @@ class _DebugPanelState extends State<DebugPanel> {
           ],
           const SizedBox(height: 20),
           const Label('Calls'),
+          Text(
+            'Voice for the next call. Build default: '
+            '${CallStack.buildDefault?.label ?? "LiveKit, the Worker's pick"}.',
+            key: const Key('call-stack-default'),
+            style: text.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final stack in CallStack.values)
+                ChoiceChip(
+                  key: Key('call-stack-${stack.id}'),
+                  label: Text(stack.label),
+                  selected: (_c.callStack ?? CallStack.buildDefault) == stack,
+                  onSelected: (_) => _stack(stack),
+                ),
+              if (_c.callStack != null)
+                ActionChip(
+                  key: const Key('call-stack-reset'),
+                  label: const Text('Build default'),
+                  onPressed: () => _stack(null),
+                ),
+            ],
+          ),
           SwitchListTile(
             key: const Key('typed-calls'),
             contentPadding: EdgeInsets.zero,

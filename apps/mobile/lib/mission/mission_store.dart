@@ -65,6 +65,10 @@ class MissionStore {
 
   /// How far the test panel has moved the app's clock ahead of the phone's.
   Duration clockSkew = Duration.zero;
+
+  /// The voice stack the test panel picked for calls, or null for the
+  /// build's own.
+  String? callStack;
   Mission? current;
   List<Mission> history = [];
 
@@ -79,6 +83,7 @@ class MissionStore {
     installId = json['install_id'] as String? ?? _newInstallId();
     handlerId = json['handler'] as String?;
     clockSkew = Duration(milliseconds: json['clock_skew_ms'] as int? ?? 0);
+    callStack = json['call_stack'] as String?;
     current = _mission(json['current']);
     history = [
       for (final item in json['history'] as List? ?? const []) ?_mission(item),
@@ -91,6 +96,7 @@ class MissionStore {
       'install_id': installId,
       'handler': handlerId,
       'clock_skew_ms': clockSkew.inMilliseconds,
+      'call_stack': callStack,
       'current': current?.toJson(),
       'history': [for (final m in history) m.toJson()],
     }),
@@ -98,6 +104,11 @@ class MissionStore {
 
   Future<void> setClockSkew(Duration skew) async {
     clockSkew = skew;
+    await save();
+  }
+
+  Future<void> setCallStack(String? stack) async {
+    callStack = stack;
     await save();
   }
 

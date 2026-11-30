@@ -116,10 +116,13 @@
       els.avatar.classList.toggle("speaking",agentState==="speaking");
     }
 
+    // Sound cues like [[click]] are played by the agent, never shown.
+    function shown(text){return text.replace(/\[\[[a-z]+\]\]/g," ").replace(/\[(\[[a-z]*\]?)?$/,"").replace(/\s{2,}/g," ").trim()}
+
     function draw(line){
       if(!els.chat)return;
       if(!line.el){line.el=document.createElement("div");line.el.className="msg "+(line.who==="mum"?"mum voice":"you");els.chat.appendChild(line.el)}
-      line.el.textContent=line.text;
+      line.el.textContent=shown(line.text);
       els.chat.scrollTop=els.chat.scrollHeight;
     }
 
@@ -127,7 +130,7 @@
       var line=byKey[key];
       if(!line){line=byKey[key]={who:who,text:""};lines.push(line)}
       line.text=append?line.text+text:text;
-      if(line.text.trim())draw(line);
+      if(shown(line.text))draw(line);
     }
 
     // Mum's lines grow chunk by chunk inside one stream. Their lines come as
