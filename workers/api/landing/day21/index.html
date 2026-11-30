@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 21: a handler in your ear</title>
+<meta name="description" content="Brief a handler on the one thing you can't miss in the next 24 hours. They check in, they nudge, and when time's nearly up they ring you and stay on the line until it's done.">
+<meta name="theme-color" content="#0B0B0C">
+<meta property="og:title" content="Today you're the agent">
+<meta property="og:description" content="The villain is a fuel light. The plot is your to-do list. Your handler is already on the line.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://build40for40.com/day21/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B0B0C'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23F1EEE7' stroke-width='1.5'/%3E%3Cpath d='M16 16 7.5 19' stroke='%23C9A55C' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500&family=Jost:wght@300;400;500&display=swap">
+<style>
+:root{--bg:#0B0B0C;--surface:#151517;--ink:#F1EEE7;--muted:#A6A39B;--line:rgba(241,238,231,.2);--brass:#C9A55C;--title:"Anton",Impact,"Arial Narrow",sans-serif;--body:"Jost",system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--body);overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.85;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+a{color:inherit}
+p{margin:0}
+.in{max-width:1060px;margin:0 auto;padding-inline:clamp(20px,4.5vw,48px)}
+.top{background:radial-gradient(48% 60% at 74% 46%,rgba(255,255,255,.11),transparent 72%)}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:22px;flex-wrap:wrap}
+.wordmark{display:flex;align-items:baseline;gap:12px;text-decoration:none}
+.wordmark b{font:400 1.7rem/1 var(--title);text-transform:uppercase;letter-spacing:.02em}
+.lab,.when,.wordmark small{font:400 .72rem var(--body);letter-spacing:.3em;text-transform:uppercase}
+.wordmark small{color:var(--muted);font-size:.6rem}
+.rough{filter:url(#rough)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;font:500 .8rem var(--body);letter-spacing:.18em;text-transform:uppercase;text-decoration:none;border:1px solid transparent;border-radius:2px}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.ghost{border-color:var(--ink);color:var(--ink)}
+.btn.small{min-height:44px;padding:0 18px;font-size:.7rem}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:center;padding-block:24px 48px}
+.hero>*{min-width:0}
+h1{font:400 clamp(3rem,7.6vw,6.2rem)/.92 var(--title);text-transform:uppercase;margin:16px 0 24px;text-wrap:balance}
+h1 em{font-style:normal;color:var(--brass)}
+h2{font:300 clamp(1.1rem,2.8vw,1.9rem)/1.35 var(--body);letter-spacing:.36em;text-transform:uppercase;margin:0;text-wrap:balance}
+h3{font:400 1.7rem/1 var(--title);text-transform:uppercase;letter-spacing:.01em;margin:0}
+.lede{font-size:1.14rem;max-width:44ch;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.dial{width:100%;max-width:520px;justify-self:center;display:block}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);margin:0;border-top:1px solid var(--line)}
+.readout div{padding:18px 16px 22px 0;min-width:0}
+.readout div+div{padding-left:16px;border-left:1px solid var(--line)}
+.readout dt{font-size:.66rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.readout dd{margin:0;font:400 1.5rem/1 var(--title);text-transform:uppercase;letter-spacing:.02em}
+.sec{padding-block:72px;border-top:1px solid var(--line)}
+.head{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-bottom:36px}
+.head .lab,.when{color:var(--brass)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}
+.steps li{min-width:0;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--brass);padding-top:14px}
+.steps p,.faq p,.desc,.more,.fine{color:var(--muted);font-size:1rem}
+.handlers{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.handler{min-width:0;display:flex;flex-direction:column;gap:12px}
+.hname{font:400 clamp(3.4rem,8vw,5.6rem)/.88 var(--title);text-transform:uppercase}
+.handler svg{width:100%;height:36px;display:block}
+.quotes{justify-content:flex-end;gap:18px}
+.handler blockquote{margin:6px 0 0;font-size:1.2rem;line-height:1.4;max-width:30ch}
+.more{margin-top:36px}
+.missions{list-style:none;margin:0;padding:0}
+.missions li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:8px 24px;align-items:baseline;padding-block:14px;border-bottom:1px solid var(--line)}
+.missions b{font:400 1.45rem/1 var(--title);text-transform:uppercase;letter-spacing:.02em}
+.missions span{color:var(--muted)}
+.missions .when{color:var(--ink)}
+.getsec{background:var(--surface)}
+.get{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:end}
+.get>*{min-width:0}
+.fine{margin-top:14px;font-size:.92rem}
+.faq{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.faq div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.faq h3{font:500 1.1rem/1.3 var(--body);text-transform:none;letter-spacing:0}
+.billing{padding-block:36px 44px;border-top:1px solid var(--line);text-align:center;font:500 .82rem/1.9 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.billing a{color:var(--ink)}
+@media (max-width:860px){
+  .hero,.get,.faq,.handlers{grid-template-columns:1fr}
+  .steps,.readout{grid-template-columns:1fr 1fr}
+  .readout div:nth-child(3){padding-left:0;border-left:0}
+  .readout div:nth-child(n+3){border-top:1px solid var(--line)}
+  .dial{max-width:340px}
+  .sec{padding-block:52px}
+  .missions li{grid-template-columns:1fr auto}
+  .missions span:not(.when){grid-column:1/-1;grid-row:2}
+  h2{letter-spacing:.26em}
+}
+@media (max-width:480px){.steps{grid-template-columns:1fr}.lab,.when{letter-spacing:.22em}.readout dd{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="rough" x="-2%" y="-5%" width="104%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+
+<div class="top"><div class="in">
+  <header class="nav">
+    <a class="wordmark" href="/day21/"><b>Day 21</b><small>Working title</small></a>
+    <a class="btn primary small" href="#get">Get the app</a>
+  </header>
+  <main class="hero">
+    <div>
+      <span class="lab">A handler in your ear</span>
+      <h1 class="rough">Today you're <em>the agent</em></h1>
+      <p class="lede">The villain is a fuel light. The plot is your to-do list. Your handler is already on the line, and they think you're brilliant.</p>
+      <div class="cta"><a class="btn primary" href="#get">Get the app</a><a class="btn ghost" href="#how">How it works</a></div>
+    </div>
+    <svg class="dial" viewBox="0 0 600 600" role="img" aria-label="A fuel gauge with the needle close to empty">
+      <defs><radialGradient id="spot"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".7" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="300" cy="300" r="298" fill="url(#spot)"/>
+      <circle cx="300" cy="300" r="284" fill="none" stroke="#F1EEE7" stroke-opacity=".28"/>
+      <circle cx="300" cy="300" r="278" fill="none" stroke="#F1EEE7" stroke-opacity=".12"/>
+      <circle cx="300" cy="300" r="150" fill="none" stroke="#F1EEE7" stroke-opacity=".14"/>
+      <g id="ticks"></g>
+      <path d="M64.4 436 A272 272 0 0 1 28 300" fill="none" stroke="#C9A55C" stroke-width="5"/>
+      <path d="M28 300 A272 272 0 1 1 535.6 436" fill="none" stroke="#F1EEE7" stroke-opacity=".35"/>
+      <line x1="333" y1="291.8" x2="78.8" y2="355.2" stroke="#F1EEE7" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="300" cy="300" r="13" fill="#0B0B0C" stroke="#F1EEE7" stroke-width="2"/>
+      <g font-family="Jost,system-ui,sans-serif" font-weight="300" fill="#F1EEE7" text-anchor="middle">
+        <text x="135.5" y="405" font-size="30">E</text><text x="464.5" y="405" font-size="30">F</text>
+        <text x="300" y="418" font-size="13" letter-spacing="6" fill-opacity=".7">LAST SAFE MOMENT</text>
+      </g>
+      <text x="300" y="478" font-family="Anton,Impact,sans-serif" font-size="58" fill="#F1EEE7" text-anchor="middle">17:45</text>
+    </svg>
+  </main>
+  <dl class="readout" aria-label="A sample mission">
+    <div><dt>Codename</dt><dd>Brass Heron</dd></div>
+    <div><dt>Objective</dt><dd>Fill the tank</dd></div>
+    <div><dt>Deadline</dt><dd>18:30</dd></div>
+    <div><dt>Last safe moment</dt><dd>17:45</dd></div>
+  </dl>
+</div></div>
+
+<section class="sec" id="how"><div class="in">
+  <div class="head"><span class="lab">The plot</span><h2>How a mission runs</h2></div>
+  <ol class="steps">
+    <li><span class="when">Minute zero</span><h3>The brief</h3><p>Tell your handler the one thing you can't miss. You get a mission file back: a codename, a deadline and the trap most likely to get you.</p></li>
+    <li><span class="when">30 minutes in</span><h3>The check in</h3><p>One question: when are you doing this? Pick a slot and it goes in your calendar.</p></li>
+    <li><span class="when">The final window</span><h3>The nudges</h3><p>Nudges start, and the gap between them halves each time. The lines get shorter. They never get angrier.</p></li>
+    <li><span class="when">Last safe moment</span><h3>The call</h3><p>Your phone rings. Your handler stays in your ear until it's done.</p></li>
+  </ol>
+</div></section>
+
+<section class="sec"><div class="in">
+  <div class="head"><span class="lab">Also starring</span><h2>On the line</h2></div>
+  <div class="handlers">
+    <article class="handler"><span class="hname">Mum</span><svg viewBox="0 0 600 36" preserveAspectRatio="none" aria-hidden="true" data-wave=".4"></svg><p class="desc">Head of the section. Low, dry, unhurried. She never raises her voice, and she quietly thinks you're rather good.</p></article>
+    <article class="handler quotes"><blockquote>“Mum. Go.”</blockquote><blockquote>“This line's not safe. I'll check in at four. Mum out.”</blockquote><blockquote>“Names are for people who retire, Agent.”</blockquote></article>
+  </div>
+  <p class="more">You're always "Agent". "Mum" is a callsign, and she never explains it. More handlers are on the way.</p>
+</div></section>
+
+<section class="sec"><div class="in">
+  <div class="head"><span class="lab">Now showing</span><h2>Missions worth a handler</h2></div>
+  <ul class="missions">
+    <li><b>Brass Heron</b><span>Fill the tank before the light comes on</span><span class="when">17:45</span></li>
+    <li><b>Quiet Otter</b><span>School pickup</span><span class="when">15:15</span></li>
+    <li><b>Paper Lantern</b><span>Post the passport form</span><span class="when">16:30</span></li>
+    <li><b>Low Tide</b><span>Bins out before the lorry</span><span class="when">06:50</span></li>
+    <li><b>Glass Harbour</b><span>Ring the dentist back</span><span class="when">12:00</span></li>
+  </ul>
+</div></section>
+
+<section class="sec getsec" id="get"><div class="in">
+  <div class="head"><span class="lab">Field equipment</span><h2>Get the app</h2></div>
+  <div class="get">
+    <p class="lede">Android first: the build goes up on GitHub and installs without a store. iPhone comes later through TestFlight. Want to know the minute either lands? The Discord hears first.</p>
+    <div>
+      <div class="cta" style="margin-top:0"><a class="btn primary" href="https://github.com/build40for40/day21/releases">Android build</a><a class="btn ghost" href="https://discord.gg/40for40">Tell me when</a></div>
+      <p class="fine">Built in a day, so expect rough edges. For adults (16+).</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec"><div class="in faq">
+  <div><h3>Is my handler a real person?</h3><p>No. It's an AI, and it'll say so if you ask. Then it carries on in character.</p></div>
+  <div><h3>What if today just isn't the day?</h3><p>Stand down. Mission closed, no shame, no streak to break.</p></div>
+  <div><h3>Who's it for?</h3><p>Adults (16+) whose reminders stopped working a long time ago.</p></div>
+</div></section>
+
+<div class="in"><footer class="billing">A <a href="https://build40for40.com">40 for 40</a> production · Day 21 · Built live in one day on <a href="https://www.twitch.tv/40for40">Twitch</a> from London<br>Starring Mum · And introducing you, as Agent</footer></div>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg",ticks=document.getElementById("ticks");
+  for(var i=0;i<=48;i++){
+    var a=(150+i*5)*Math.PI/180,major=i%12===0,mid=i%6===0,r1=major?218:mid?236:246,l=document.createElementNS(NS,"line");
+    l.setAttribute("x1",300+r1*Math.cos(a));l.setAttribute("y1",300+r1*Math.sin(a));
+    l.setAttribute("x2",300+262*Math.cos(a));l.setAttribute("y2",300+262*Math.sin(a));
+    l.setAttribute("stroke",i<=6?"#C9A55C":"#F1EEE7");l.setAttribute("stroke-width",major?3.5:1.3);
+    l.setAttribute("opacity",major||i<=6?1:.6);ticks.appendChild(l);
+  }
+  document.querySelectorAll("svg[data-wave]").forEach(function(svg,n){
+    var amp=+svg.dataset.wave,d="";
+    for(var i=0;i<=120;i++){
+      var env=Math.sin(i/120*Math.PI)*(.4+.6*Math.abs(Math.sin(i*.11+n*5+3)));
+      d+=(i?"L":"M")+i*5+" "+(18+Math.sin(i*.9)*14*amp*env*(.6+.4*Math.sin(i*2.3+n))).toFixed(1);
+    }
+    var p=document.createElementNS(NS,"path");p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke","#C9A55C");p.setAttribute("stroke-width","1.5");p.setAttribute("vector-effect","non-scaling-stroke");svg.appendChild(p);
+  });
+})();
+</script>
+</body>
+</html>

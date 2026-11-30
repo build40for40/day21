@@ -13,6 +13,7 @@ apps/mobile/          Flutter app: pick a handler, brief, mission screen, escala
   lib/voice/          Sous's voice layer, a call-shaped VoiceLoop and the Worker voice with its fallback
   lib/ui/             screens
 workers/api/          Worker at build40for40.com/day21/api/v1: missions/brief, missions/turn (SSE), speech, health
+workers/api/landing/  The landing page, served by the same Worker at build40for40.com/day21/
   src/prompts/        shared call rules and the handler personas
   src/voices.json     each handler's voice, stings and line pools
 scripts/              prerender-voices.mjs: handler lines to audio, by hand (see docs/voices.md)
