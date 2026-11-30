@@ -6,10 +6,14 @@ plugins {
 
 android {
     namespace = "com.build40for40.day21"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs at least 37. Only compileSdk moves;
+    // minSdk and targetSdk stay Flutter's.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications schedules with java.time on old Androids.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +50,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

@@ -1,0 +1,190 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'api/api_client.dart';
+import 'escalation/escalation.dart';
+import 'handlers/handler_pack.dart';
+import 'handlers/packs.dart';
+import 'mission/mission.dart';
+import 'mission/mission_store.dart';
+import 'voice/voice.dart';
+
+/// Takes the optional proof photo for a finished mission.
+abstract interface class PhotoTaker {
+  /// A path to the photo on the phone, or null if she backed out.
+  Future<String?> take();
+}
+
+class CameraPhotoTaker implements PhotoTaker {
+  @override
+  Future<String?> take() async {
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1600,
+      imageQuality: 80,
+      requestFullMetadata: false,
+    );
+    if (photo == null) return null;
+    final dir = Directory(
+      '${(await getApplicationSupportDirectory()).path}/proof',
+    );
+    await dir.create(recursive: true);
+    final path = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await photo.saveTo(path);
+    return path;
+  }
+}
+
+/// Everything the screens need, swapped for fakes in tests.
+class Services {
+  Services({
+    required this.store,
+    required this.api,
+    required this.escalation,
+    required this.photos,
+    this.voice,
+    DateTime Function()? clock,
+  }) : clock = clock ?? DateTime.now;
+
+  final MissionStore store;
+  final ApiClient api;
+  final Escalation escalation;
+  final PhotoTaker photos;
+
+  /// Null where on-device speech isn't available: the call runs as text.
+  final Voice? voice;
+  final DateTime Function() clock;
+}
+
+/// The app's state and every move she can make: pick a handler, brief,
+/// commit to a slot, call, complete or stand down.
+class MissionController extends ChangeNotifier {
+  MissionController(this.services);
+
+  final Services services;
+  final _random = Random();
+
+  /// For snack bars that outlive the screen that raised them.
+  final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  /// For opening the call from a notification tap.
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  /// Bumped when the check-in notification is tapped.
+  final slotRequests = ValueNotifier<int>(0);
+
+  /// The mission just finished, until she closes its report.
+  Mission? debrief;
+
+  void say(String text) =>
+      messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
+
+  void dismissDebrief() {
+    debrief = null;
+    notifyListeners();
+  }
+
+  MissionStore get _store => services.store;
+  DateTime get now => services.clock();
+
+  HandlerPack? get pack =>
+      _store.packId == null ? null : packById(_store.packId);
+  Mission? get mission => _store.current;
+  List<Mission> get history => _store.history;
+
+  Future<void> choosePack(HandlerPack pack) async {
+    await _store.choosePack(pack.id);
+    notifyListeners();
+  }
+
+  /// Asks the handler to turn [text] into a dossier. Throws [ApiException].
+  Future<Dossier> brief(String text) =>
+      services.api.brief(text: text, packId: pack!.id, now: now);
+
+  /// Accepts the dossier (with her edits) and starts the ladder.
+  Future<Mission> accept(String brief, Dossier dossier) async {
+    final mission = Mission(
+      id: '${now.millisecondsSinceEpoch}-${_random.nextInt(1 << 20)}',
+      packId: pack!.id,
+      brief: brief,
+      briefedAt: now,
+      dossier: dossier,
+    );
+    await _store.open(mission);
+    await services.escalation.requestPermissions();
+    await services.escalation.schedule(mission, pack!, now: now);
+    notifyListeners();
+    return mission;
+  }
+
+  /// Her answer to the check-in: the slot goes in the calendar and gets a
+  /// nudge of its own.
+  Future<void> commitSlot(DateTime slot, {bool addToCalendar = true}) async {
+    final open = mission;
+    if (open == null) return;
+    final updated = open.copyWith(committedSlot: slot);
+    await _store.update(updated);
+    await services.escalation.schedule(
+      updated,
+      packById(open.packId),
+      now: now,
+    );
+    if (addToCalendar) {
+      try {
+        await services.escalation.addSlotToCalendar(updated, slot);
+      } on Object catch (e) {
+        debugPrint('Calendar refused: $e');
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Mission complete. Cancels every alert and files the debrief.
+  Future<Mission?> complete({String? photoPath, String? handlerLine}) async {
+    final open = mission;
+    if (open == null) return null;
+    await services.escalation.cancelAll();
+    final done = open.copyWith(
+      status: MissionStatus.complete,
+      endedAt: now,
+      photoPath: photoPath,
+      debriefLine: handlerLine ?? packById(open.packId).lines.debrief,
+    );
+    await _store.close(done);
+    debrief = done;
+    notifyListeners();
+    return done;
+  }
+
+  /// Stand down: no shame, nothing more fires, brief the next one.
+  Future<String?> standDown() async {
+    final open = mission;
+    if (open == null) return null;
+    await services.escalation.cancelAll();
+    final line = packById(open.packId).lines.standDown;
+    await _store.close(
+      open.copyWith(
+        status: MissionStatus.stoodDown,
+        endedAt: now,
+        debriefLine: line,
+      ),
+    );
+    notifyListeners();
+    return line;
+  }
+
+  /// She hung up before it was done: the handler rings back.
+  Future<void> hungUp() async {
+    final open = mission;
+    if (open == null) return;
+    await services.escalation.scheduleCallBack(
+      open,
+      packById(open.packId),
+      now: now,
+    );
+  }
+}

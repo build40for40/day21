@@ -1,0 +1,215 @@
+import 'dart:async';
+
+import 'package:add_2_calendar/add_2_calendar.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import '../handlers/handler_pack.dart';
+import '../mission/ladder.dart';
+import '../mission/mission.dart';
+import '../mission/uk_time.dart';
+import 'alerts.dart';
+
+/// Gets the handler's escalation onto the phone, so it fires offline and
+/// with the app closed.
+abstract interface class Escalation {
+  /// Asks for notifications, exact alarms and full screen alerts.
+  Future<void> requestPermissions();
+
+  /// Replaces whatever was scheduled with the ladder for [mission].
+  Future<void> schedule(Mission mission, HandlerPack pack, {DateTime? now});
+
+  /// The handler rings back shortly, after she hung up before it was done.
+  Future<void> scheduleCallBack(
+    Mission mission,
+    HandlerPack pack, {
+    DateTime? now,
+  });
+
+  /// Complete or stood down: nothing more fires.
+  Future<void> cancelAll();
+
+  /// Puts the slot she picked in her calendar, through the calendar app.
+  Future<bool> addSlotToCalendar(Mission mission, DateTime slot);
+
+  /// Taps on the handler's notifications, including the one that launched
+  /// the app.
+  Stream<AlertPayload> get taps;
+
+  /// The tap that launched the app, if any. Read once at start up.
+  Future<AlertPayload?> launchTap();
+}
+
+/// [Escalation] with `flutter_local_notifications`: exact alarms on Android,
+/// the time sensitive level on iOS, and a full screen call alert for the
+/// final mission call.
+class LocalEscalation implements Escalation {
+  LocalEscalation({FlutterLocalNotificationsPlugin? plugin})
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  final FlutterLocalNotificationsPlugin _plugin;
+  final _taps = StreamController<AlertPayload>.broadcast();
+  Future<void>? _ready;
+
+  Future<void> init() => _ready ??= _init();
+
+  Future<void> _init() async {
+    initUkTime();
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestSoundPermission: false,
+          requestBadgePermission: false,
+        ),
+      ),
+      onDidReceiveNotificationResponse: (response) {
+        final payload = AlertPayload.parse(response.payload);
+        if (payload != null) _taps.add(payload);
+      },
+    );
+  }
+
+  @override
+  Stream<AlertPayload> get taps => _taps.stream;
+
+  @override
+  Future<AlertPayload?> launchTap() async {
+    await init();
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    if (details == null || !details.didNotificationLaunchApp) return null;
+    return AlertPayload.parse(details.notificationResponse?.payload);
+  }
+
+  @override
+  Future<void> requestPermissions() async {
+    await init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      await android.requestNotificationsPermission();
+      await android.requestExactAlarmsPermission();
+      await android.requestFullScreenIntentPermission();
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    await ios?.requestPermissions(alert: true, sound: true, badge: true);
+  }
+
+  @override
+  Future<void> schedule(
+    Mission mission,
+    HandlerPack pack, {
+    DateTime? now,
+  }) async {
+    await init();
+    await _plugin.cancelAll();
+    final rungs = ladder(
+      now: now ?? DateTime.now(),
+      deadline: mission.dossier.deadline,
+      lastSafeMoment: mission.dossier.lastSafeMoment,
+      committedSlot: mission.committedSlot,
+    );
+    for (final alert in alertsFor(mission, pack, rungs)) {
+      await _show(alert);
+    }
+  }
+
+  @override
+  Future<void> scheduleCallBack(
+    Mission mission,
+    HandlerPack pack, {
+    DateTime? now,
+  }) async {
+    await init();
+    final at = callBackAt(
+      now: now ?? DateTime.now(),
+      deadline: mission.dossier.deadline,
+    );
+    if (at != null) await _show(callBackAlert(mission, pack, at));
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await init();
+    await _plugin.cancelAll();
+  }
+
+  Future<void> _show(PlannedAlert alert) async {
+    final android = alert.fullScreen
+        ? const AndroidNotificationDetails(
+            'mission_call',
+            'Mission calls',
+            channelDescription: 'Your handler calling about the final window',
+            importance: Importance.max,
+            priority: Priority.max,
+            category: AndroidNotificationCategory.call,
+            fullScreenIntent: true,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+            ongoing: true,
+            autoCancel: false,
+          )
+        : const AndroidNotificationDetails(
+            'mission_nudges',
+            'Check-ins and nudges',
+            channelDescription: 'Your handler checking in before the deadline',
+            importance: Importance.high,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.reminder,
+          );
+    final details = NotificationDetails(
+      android: android,
+      iOS: const DarwinNotificationDetails(
+        interruptionLevel: InterruptionLevel.timeSensitive,
+        presentAlert: true,
+        presentSound: true,
+      ),
+    );
+    try {
+      await _plugin.zonedSchedule(
+        id: alert.id,
+        scheduledDate: tz.TZDateTime.from(alert.at, london),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.alarmClock,
+        title: alert.title,
+        body: alert.body,
+        payload: alert.payload.encode(),
+      );
+    } on PlatformException catch (e) {
+      // Exact alarms refused: fall back to inexact rather than nothing.
+      debugPrint('Exact alarm refused (${e.code}), scheduling inexact');
+      await _plugin.zonedSchedule(
+        id: alert.id,
+        scheduledDate: tz.TZDateTime.from(alert.at, london),
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        title: alert.title,
+        body: alert.body,
+        payload: alert.payload.encode(),
+      );
+    }
+  }
+
+  @override
+  Future<bool> addSlotToCalendar(Mission mission, DateTime slot) {
+    final d = mission.dossier;
+    return Add2Calendar.addEvent2Cal(
+      Event(
+        title: 'Mission ${d.codename}: ${d.objective}',
+        description:
+            '${d.trap}\n\nLast safe moment ${ukClock(d.lastSafeMoment)}.',
+        startDate: slot,
+        endDate: slot.add(const Duration(minutes: 30)),
+        timeZone: 'Europe/London',
+        iosParams: const IOSParams(reminder: Duration(minutes: 10)),
+      ),
+    );
+  }
+}

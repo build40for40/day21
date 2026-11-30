@@ -11,6 +11,10 @@
     { "pattern": "build40for40.com/day21/api", "zone_name": "build40for40.com" },
     { "pattern": "build40for40.com/day21/api/*", "zone_name": "build40for40.com" }
   ],
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limiter"] }],
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": true }

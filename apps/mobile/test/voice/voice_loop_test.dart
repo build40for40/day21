@@ -1,0 +1,133 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:day21/call/mission_session.dart';
+import 'package:day21/voice/audio_io.dart';
+import 'package:day21/voice/speech_to_text.dart';
+import 'package:day21/voice/text_to_speech.dart';
+import 'package:day21/voice/voice_loop.dart';
+
+import '../support/fake_api.dart';
+import '../support/fixtures.dart';
+
+class FakeAudio implements AudioIO {
+  final played = <int>[];
+  final mic = StreamController<Float32List>.broadcast();
+
+  @override
+  Future<bool> requestPermission() async => true;
+
+  @override
+  Future<Stream<Float32List>> startCapture({
+    required int sampleRate,
+    required bool echoCancel,
+  }) async => mic.stream;
+
+  @override
+  Future<void> stopCapture() async {}
+
+  @override
+  Future<void> play(AudioChunk chunk) async => played.add(chunk.samples.length);
+
+  @override
+  Future<void> stopPlayback() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class FakeEars implements SpeechToText {
+  final _events = StreamController<SpeechEvent>.broadcast();
+
+  void say(String text) {
+    _events.add(const SpeechStarted());
+    _events.add(FinalTranscript(text));
+  }
+
+  @override
+  int get sampleRate => 16000;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Stream<SpeechEvent> get events => _events.stream;
+
+  @override
+  void accept(Float32List samples) {}
+
+  @override
+  void reset() {}
+
+  @override
+  Future<void> dispose() => _events.close();
+}
+
+class FakeMouth implements TextToSpeech {
+  final spoken = <String>[];
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<AudioChunk> synthesize(String text) async {
+    spoken.add(text);
+    return AudioChunk(Float32List(160), 16000);
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+
+void main() {
+  test(
+    'speaks the handler sentence by sentence and sends what she says',
+    () async {
+      final worker = FakeWorker(
+        turns: const [
+          ScriptedTurn('Agent. Shoes on?'),
+          ScriptedTurn('Good. Out the door.'),
+        ],
+      );
+      final session = MissionSession(
+        api: worker.api,
+        mission: maya(),
+        rung: 'final_call',
+      );
+      final audio = FakeAudio();
+      final ears = FakeEars();
+      final mouth = FakeMouth();
+      final loop = VoiceLoop(
+        audio: audio,
+        speechToText: ears,
+        textToSpeech: mouth,
+        session: session,
+        settings: const VoiceLoopSettings(echoTail: Duration.zero),
+      );
+      await loop.start();
+      await session.start();
+      await settle();
+      expect(mouth.spoken, ['Agent.', 'Shoes on?']);
+      expect(loop.state.status, VoiceStatus.listening);
+
+      ears.say('yes they are on');
+      await settle();
+      expect(worker.requests.last['messages'], [
+        {'role': 'handler', 'text': 'Agent. Shoes on?'},
+        {'role': 'agent', 'text': 'yes they are on'},
+      ]);
+      expect(mouth.spoken.last, 'Out the door.');
+      await loop.dispose();
+      await session.dispose();
+    },
+  );
+
+  test('knows a stop word', () {
+    expect(isStopCommand('Hold on!'), isTrue);
+    expect(isStopCommand('okay wait'), isTrue);
+    expect(isStopCommand("I'm at the pump"), isFalse);
+  });
+}
