@@ -1,8 +1,13 @@
-# Day 21: Forgotten fuel refills
+# Day21
 
-Day 21 of 40 for 40, Monday 30 November 2026, built live on Twitch. Shared context for every repo lives in `../AGENTS.md`.
+Day 21 of 40 for 40, built live on Twitch on Monday 30 November 2026. The problem is "Forgotten fuel refills", from Alex. The app has no name yet, so the slug is `day21` everywhere until it does.
 
-**Status:** brainstorm. There's no form factor, no name and no code yet. Don't scaffold anything until the team decides what it's building.
+- **Form factor:** a Flutter phone app for Android and iOS. Setup, commands and CI are in `README.md`.
+- **Layout:** a monorepo. The Flutter app lives in `apps/mobile/` (run Flutter commands from there). `workers/api` is the Cloudflare Worker the app talks to, served at build40for40.com/day21/api (run its scripts from there with pnpm). CI workflows are filtered by path, so each runs only when its component changes.
+- **JavaScript and TypeScript dependencies:** pnpm, as one workspace. `pnpm-workspace.yaml` lists the packages (`workers/*`, `packages/*`), the only lockfile is the root `pnpm-lock.yaml`, and the pnpm version is pinned in the root `package.json`. Run `pnpm install` from the root and `pnpm --filter <package> add <dep>` to add a dependency. Never npm or yarn, and never a `package-lock.json`. A new dependency with an install script needs an entry under `allowBuilds` in `pnpm-workspace.yaml`.
+- **Tracking:** the Superthread `day21` board and the "Day 21 - plan & brief" page (https://app.superthread.com/40for40/page-189-day-21-plan--brief).
+
+Shared 40 for 40 context lives in `../AGENTS.md`.
 
 ## The problem
 
@@ -34,10 +39,48 @@ Taken from the Superthread page "Day 21 - definition":
 - **The key question** is how to make the urgent task the most urgent one, without making it so urgent that she drops everything else.
 - **It could go wider,** to other household tasks people forget.
 
-## Open
+## What we're building
 
-- Form factor: TBC
-- Name: TBC. The repo gets renamed once the app has one, and is served at `build40for40.com/<app>/`.
+Your to-do list becomes a mission. You brief an original handler on the one thing you can't miss in the next 24 hours, and the handler escalates as the deadline gets close: a check-in, then nudges, then a final mission call. In the final window the handler takes over the screen with a live voice call and stays in your ear until it's done. It's for the heavy end of ADHD, where normal reminders already fail, and it works for anything high stakes (fuel, school pickups, important papers), not just fuel.
+
+## What's built (the MVP)
+
+- **Handlers** (`apps/mobile/lib/handlers/`): spy ships first, with two handlers. Wren (late 40s, southern English, low, dry, unhurried) and Hale (early 30s, London, bright, quick, the user's biggest fan). The player is always "Agent", never gendered or described. Fast follows, in order: Tally (ship AI, deadpan, "Captain", with robot mode folded in), Bernie (football gaffer, "Skip") and Thistle (fantasy, "Traveller"). When they come back: Tally may make up ship's logs for fun but never a number about fuel, time, distance or anything the user could act on, and Bernie gets calmer near the whistle (a quiet word at half time, one instruction at a time in the final window), never the hairdryer. Each handler has a pool of lines per rung (`LineRung`), and `LinePicker` never repeats one inside a mission while the pool lasts. Their call personas live in `workers/api/src/prompts/personas.ts`, matched by handler id (`wren`, `hale`).
+- **Tone rules** for every persona prompt and line: the handler is on the user's side, a bit fallible, and funny about the clock, never about them. Handlers say yes plainly if asked whether they're an AI, then carry on in character. Escalation makes lines shorter, not angrier. Family safe, though today's build is for adults (16+), with no kids mode. Nothing borrowed from spy films or TV, and the two famous film phrases from the research stay out of copy, prompts and tests entirely. Every mission gets a fresh codename (the app sends recent ones with the brief).
+- **Seams for the voice branch** (`claude/agent-personality-voice-b7f2c2`): it brings the full line pools (8 or more per rung per handler), the persona prompts, the Worker's `/speech` route (ElevenLabs Flash v2.5) and `WorkerTextToSpeech`. Swap `handlers` in `lib/handlers/handlers.dart` and `PERSONAS` in `personas.ts` for its data, and pass its engine as `characterVoice` to `Voice.fromConfig`, which hands it the on-device voice as the fallback. The lines here are starters only.
+- **Brief:** `POST /day21/api/v1/missions/brief` takes `{text, handler, now, recent_codenames}` and returns a dossier (codename, objective, deadline, last safe moment, trap, summary). Claude answers in UK wall clock times through a JSON schema; the Worker turns them into instants and keeps them inside the next 24 hours. The user can edit both times on the dossier screen.
+- **Ladder** (`apps/mobile/lib/mission/ladder.dart`): a pure function of now, deadline, last safe moment and an optional slot. A check-in half an hour in (missions over an hour, no slot yet), nudges from the slot or from the final window (4 hours before the last safe moment, shrunk to three quarters of the lead for short missions) that halve the gap each time, then the final call at the last safe moment, repeated twice before the deadline.
+- **Escalation** (`apps/mobile/lib/escalation/`): `alerts.dart` turns rungs into notification copy (pure) on one Android channel per handler per rung (`wren_final_call` and so on), because Android fixes a channel's sound and that's where each handler's pre-rendered voice goes. List a channel in `bundledSounds` once its `res/raw` file exists; its id gains `_voice` so Android makes a fresh channel with the sound. `escalation.dart` schedules them with `flutter_local_notifications` (alarm clock mode on Android with an inexact fallback, time sensitive on iOS, a full screen call style alert for the final call), cancels everything on complete or stand down, and books a call back when they hang up early. The check-in slot goes to the calendar with `add_2_calendar`.
+- **The call** (`apps/mobile/lib/call/mission_session.dart`, `lib/voice/`): `MissionSession` is modelled on Sous's `CookingSession`; `POST /missions/turn` streams one handler turn over SSE with the persona, dossier, rung, intel age and the call so far, and a `mission_accomplished` tool ends it. The voice layer is Sous's (`AudioIO`, `SpeechToText`, `TextToSpeech`, sherpa-onnx Moonshine on the phone, the phone's own voice tuned per handler as the fallback for the `characterVoice` seam), with a call-shaped `VoiceLoop`: no wake word, stop words cut the handler off, silence makes the handler check in. Without the earpiece download (Moonshine tiny, about 30 MB) the call runs as text with quick replies.
+- **Storage:** one JSON file on the phone (`MissionStore`): a random install id, the chosen handler, the open mission and the last 20 finished ones. No accounts.
+- **Limits:** a `Limiter` Durable Object counts 30 requests a minute per IP and 200 per UK day per install (`X-Install-Id` header). Routes answer 503 until `ANTHROPIC_API_KEY` is set.
+
+## How this repo works
+
+- **Keys stay on the server.** Model and API keys are Worker secrets (`.dev.vars` locally, Cloudflare secrets in production). Nothing secret ships in the app.
+- **One API base.** Every route lives under `/day21/api/v1`. The app reads its base from `lib/config.dart`, which defaults to production and takes `--dart-define=API_BASE=...` for local dev.
+- **Tests never reach the network.** The app's tests swap in `http`'s `MockClient` (`test/support/fake_api.dart` scripts the Worker) and fake the phone (`test/support/fakes.dart`); the Worker's run in the Workers runtime through `@cloudflare/vitest-plugin`, with Claude faked by `src/testing.ts`. App tests sit in `apps/mobile/test/`, mirroring `lib/`; Worker tests sit next to their source as `*.test.ts`.
+- **CI deploys the Worker.** Merging to `main` runs `.github/workflows/api-deploy.yml`.
+- **App ID:** `com.build40for40.day21` on both platforms, a placeholder until the app has a name. Confirm it before any store submission.
+- **Real hardware is checked on a phone.** Anything using the mic, notifications with the app closed, the full screen call or background work can only be proven on a device, so say in the PR what was tried on which phone. Phone screenshots that show someone's account never get committed.
+
+## Decided
+
+From the "Day 21 - plan & brief" page:
+
+- **Form factor:** a Flutter phone app from the kit's `templates/mobile-app` (the Sous stack). **Android first,** because an APK installs without a store. iOS through TestFlight later, if the Apple Developer account is ready.
+- **No Flutter web MVP.** Everything that makes this work is native: alarms with the app closed, the full screen call, the mic, the calendar, the camera.
+- **No Twilio or WhatsApp.** The "call" is a live voice session in the app that takes over the screen like an incoming call.
+- **No daily reset.** A mission starts when you brief it and lasts until its own deadline, at most 24 hours. One open at a time, and finishing one lets you brief the next straight away. No streaks, and **Stand down** ends a mission with no shame.
+- **Escalation runs on the phone** as local notifications (check-in, nudges, final mission call), so it works offline and with the app closed.
+- **Genre packs, all original:** spy first (Wren and Hale), then ship AI (Tally), football manager (Bernie) and fantasy (Thistle), each a swappable pack. No licensed IP and nothing commercial.
+
+## Still open
+
+- The name. The spy handlers are Wren and Hale; the fast follow handlers aren't built yet.
+- Whether the final window is 4 hours by default.
+- Whether TestFlight is realistic today.
+- Whether rate limits are enough without sign-in.
 
 ## Rules
 
