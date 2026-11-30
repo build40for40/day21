@@ -60,3 +60,21 @@
 .phone .screen>.body{animation:p-in .35s ease-out}
 @keyframes p-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.phone .screen>.body{animation:none}}
+/* The live call (call.js): real buttons and fields in the same look. */
+.phone button,.phone input{font:inherit;color:inherit}
+.phone button.pill,.phone a.pill{width:100%;border:0;cursor:pointer;text-decoration:none;flex:none}
+.phone button.pill.ghost{border:1px solid var(--p-faint)}
+.phone .end{flex:none;border:1px solid var(--p-faint);background:none;border-radius:14px;padding:5px 12px;font-size:12px;cursor:pointer}
+.phone .chat.scroll{overflow-y:auto;min-height:0;scrollbar-width:none;padding-bottom:8px}
+.phone .chat.scroll::-webkit-scrollbar{display:none}
+.phone .hint{font-size:12px;margin:4px 0 8px;min-height:18px}
+.phone input.field{border:0;outline:0;min-width:0;color:var(--p-ink)}
+.phone input.field::placeholder{color:var(--p-muted)}
+.phone input.field:focus-visible{box-shadow:inset 0 0 0 1.5px var(--p-brass)}
+.phone button.mic-btn{border:0;cursor:pointer;font-size:20px;font-weight:600}
+.phone button.mic-btn:not(.live){background:var(--p-card);color:var(--p-ink)}
+.phone .avatar.speaking{box-shadow:0 0 0 4px rgba(201,165,92,.25);transition:box-shadow .2s}
+.phone .file-title{font-size:34px;line-height:1.05;margin:10px 0 0;text-wrap:balance}
+.phone .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.phone dd small{display:block;font-size:11px;color:var(--p-muted);font-weight:400}
+.phone :focus-visible{outline:2px solid var(--p-brass);outline-offset:2px}

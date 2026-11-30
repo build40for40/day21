@@ -69,6 +69,17 @@ Models inside a stack are env vars on the agent: `GEMINI_LIVE_MODEL`, `GEMINI_LI
 
 `Services.callFor` picks one. Build with `--dart-define=DAY21_VOICE=livekit` for LiveKit; anything else is the original.
 
+## On the landing page
+
+The landing page at build40for40.com/day21/ has a live briefing call with Mum, so anyone can try her without installing the app. It's plain JavaScript (`workers/api/landing/day21/call.js`), not a Flutter web build: the app's phone-only parts (Moonshine, local alarms, the mission store) don't run in a browser, and the call only needs a LiveKit room, which `livekit-client` gives the page for one script tag.
+
+- **Call Mum now** loads `livekit-client` from jsdelivr, pinned with an integrity hash, only when it's tapped, so the page stays light for everyone who doesn't.
+- It asks for the mic, then posts `{handler: "mum", stage: "capture", now, demo: true}` to `POST /calls` with a random install id kept in local storage. The page and the API are the same Worker, so there's no CORS.
+- The call draws inside the hero's phone: the transcript from `lk.transcription`, who's speaking from the agent's `lk.agent.state`, a text box that sends on `lk.chat`, and a mute button. With the mic refused it's typing only.
+- When Mum files, the `day21.tool` RPC goes to `POST /calls/tool` exactly as the app's does. The page waits for her read-back, hangs up and shows the mission file with the times she'd ring, plus a nudge to get the app.
+
+A demo call is a briefing only, on the Worker's `VOICE_STACK` whatever the page asks for, and the agent hangs up after `DEMO_CALL_MINUTES` (4). The page hangs up at four minutes as well.
+
 ## Setting it up
 
 Tried on 30 November 2026 against a real LiveKit Cloud project, with the Worker and the agent running on a laptop and a script standing in for the phone. `claude-elevenlabs` and `gemini-live` each ran a capture call (opener, questions, `file_mission` checked by the Worker, read-back spoken) and a check-in ending in `end_call`. `openai-realtime` was tried before the three stages landed and not since. An interrupt stopped the handler within half a second. From a typed message to the handler starting to speak took about a second on each: `gemini-live` and `openai-realtime` through LiveKit Inference, and `claude-elevenlabs` with Claude Haiku. Real microphone audio and the Flutter app itself haven't been tried yet, so there are no end of speech or barge-in timings.
@@ -109,6 +120,8 @@ The agent logs the server's view as JSON lines, read with `lk agent logs`: `day2
 
 - `POST /calls` counts against the same limits as every other route: 30 a minute per IP and 200 a day per install.
 - The agent ends a call after 45 minutes (`MAX_CALL_MINUTES` in `calls.ts`), so a line left open can't bill for ever.
+- Landing page demo calls also count against 5 a UK day per IP (`DEMO_CALLS_PER_IP`) and the Worker's `DEMO_CALLS_PER_DAY` var for every visitor together (100 for now). Set it to `0` and deploy to close the demo, which then answers 503 `demo_off`.
+- None of this stops someone who skips the page and calls `POST /calls` without `demo`. The install id is whatever the caller sends, so the per install cap is soft. Turnstile on the demo, or app attestation for the app, is what would harden it.
 
 ## Still to check on real phones
 

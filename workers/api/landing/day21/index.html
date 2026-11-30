@@ -17,6 +17,7 @@
 /* One ring, one number, one task. Newsreader is Mum (headlines upright, her lines italic), Inter is the app, Plex Mono is the file (codenames and times). */
 :root{--bg:#0B0B0C;--surface:#141416;--ink:#F1EEE7;--muted:#9C998F;--faint:rgba(241,238,231,.16);--line:rgba(241,238,231,.12);--brass:#C9A55C;--font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--voice:"Newsreader",Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--font);-webkit-font-smoothing:antialiased}
@@ -31,6 +32,7 @@ p{margin:0}
 .btn.primary{background:var(--ink);color:var(--bg)}
 .btn.link{background:none;color:var(--brass);padding:0 8px}
 .btn.small{min-height:36px;padding:0 16px;font-size:.85rem}
+.btn:disabled{opacity:.55;cursor:default}
 .btn:focus-visible,a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 h1{font-family:var(--voice);font-size:clamp(2.8rem,8.4vw,5rem);line-height:1.02;font-weight:500;letter-spacing:-.02em;margin:0;text-wrap:balance}
 h2{font-family:var(--voice);font-size:clamp(2rem,5.2vw,3.2rem);line-height:1.08;font-weight:500;letter-spacing:-.015em;margin:0;text-wrap:balance}
@@ -64,6 +66,8 @@ h2{font-family:var(--voice);font-size:clamp(2rem,5.2vw,3.2rem);line-height:1.08;
 .cap .dim{font-size:.95rem}
 .demo .controls{width:100%}
 .fine{font-size:.8rem;color:var(--muted)}
+.hero-copy .fine{margin-top:14px;max-width:44ch}
+.hero-copy.center .fine,.center .fine{margin-inline:auto}
 .dial{width:min(340px,82vw);margin:56px auto 0}
 .under{margin-top:22px;display:grid;gap:2px}
 .under b{font-size:1.25rem;font-weight:600}
@@ -137,13 +141,14 @@ footer{padding-block:32px 40px;font-size:.85rem;color:var(--muted);text-align:ce
     <div class="hero-copy">
       <h1>Your to-do list.<br><span class="gold">Now a mission.</span></h1>
       <p class="lede">Tell Mum the one thing you can't miss today. She'll remind you, and if it's still not done, she'll ring you and stay on the line until it is.</p>
-      <div class="cta"><a class="btn primary" href="#get">Get the app</a><a class="btn link" href="#example">See a mission ›</a></div>
+      <div class="cta"><button class="btn primary" id="call" type="button">Call Mum now</button><a class="btn link" href="#example">See a mission ›</a></div>
+      <p class="fine" id="call-note">A real call, live, using your mic. Four minutes to brief her. What you say goes to the AI services that run Mum.</p>
     </div>
     <div class="demo" id="example" aria-roledescription="carousel" aria-label="One mission in the app, screen by screen">
       <div class="phone" id="phone"></div>
       <div class="cap" id="cap" aria-live="polite"></div>
-      <div class="controls"><div class="dots" id="dots"></div><div class="arrows"><button id="prev" aria-label="Previous screen">‹</button><button id="next" aria-label="Next screen">›</button></div></div>
-      <p class="fine">Mum's real lines. A made up mission.</p>
+      <div class="controls" id="controls"><div class="dots" id="dots"></div><div class="arrows"><button id="prev" aria-label="Previous screen">‹</button><button id="next" aria-label="Next screen">›</button></div></div>
+      <p class="fine" id="tour-note">Mum's real lines. A made up mission.</p>
     </div>
   </div></section>
 
@@ -164,6 +169,7 @@ footer{padding-block:32px 40px;font-size:.85rem;color:var(--muted);text-align:ce
   <section class="sec" style="padding-top:0"><div class="in narrow">
     <h2 class="center">Questions</h2>
     <div class="faq">
+      <details><summary>Is the call on this page real?</summary><p>Yes. That's Mum, live, on a four minute line. Tell her what you can't miss and she files a real mission. Only the app can ring you about it, though. What you say goes to the AI services that run her.</p></details>
       <details><summary>Who is Mum?</summary><p>Head of Spectrum, and your handler. She sets your missions, keeps the clock and stays on the line until you're done. She's an AI, and she'll say so if you ask. Then she carries on in character.</p></details>
       <details><summary>What can I use it for?</summary><p>Anything you can't afford to forget today. Fuel, the school pickup, posting a form, ringing the dentist back.</p></details>
       <details><summary>What's the ring?</summary><p>Your bezel. The brass mark at the top is your last safe moment, the latest you can start and still make it. The arc is the time you have left before it.</p></details>
@@ -183,15 +189,31 @@ footer{padding-block:32px 40px;font-size:.85rem;color:var(--muted);text-align:ce
 <footer class="in">Built live in a day on <a href="https://www.twitch.tv/40for40">Twitch</a> from London. Day 21 of <a href="https://build40for40.com">40 for 40</a>. For adults, 18 and over.</footer>
 
 <script src="phone.js"></script>
+<script src="call.js"></script>
 <script>
 (function(){
   var phone=document.getElementById("phone"),cap=document.getElementById("cap"),dots=document.getElementById("dots"),prev=document.getElementById("prev"),next=document.getElementById("next"),S=Spectrum.screens,i=0;
+  var callBtn=document.getElementById("call"),tour=[cap,document.getElementById("controls"),document.getElementById("tour-note")],live=null;
   S.forEach(function(_,n){var b=document.createElement("button");b.setAttribute("aria-label",S[n].title);b.onclick=function(){go(n)};dots.appendChild(b)});
   function go(n){i=Math.max(0,Math.min(S.length-1,n));Spectrum.render(phone,i);
     cap.innerHTML="";var t=document.createElement("span");t.className="code";t.textContent=S[i].time;var b=document.createElement("b");b.textContent=S[i].title;var c=document.createElement("span");c.className="dim";c.textContent=S[i].caption;cap.append(t,b,c);
     [].forEach.call(dots.children,function(d,k){d.setAttribute("aria-current",k===i?"true":"false")});prev.disabled=i===0;next.disabled=i===S.length-1;}
   prev.onclick=function(){go(i-1)};next.onclick=function(){go(i+1)};
   go(0);
+  if(!window.RTCPeerConnection||!window.isSecureContext){callBtn.hidden=true;document.getElementById("call-note").hidden=true}
+  callBtn.onclick=function(){
+    if(live)return;
+    tour.forEach(function(el){el.hidden=true});
+    callBtn.disabled=true;callBtn.textContent="On the line";
+    var still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+    phone.scrollIntoView({behavior:still?"auto":"smooth",block:"center"});
+    live=Spectrum.call(phone,{onEnd:function(){
+      live=null;
+      tour.forEach(function(el){el.hidden=false});
+      callBtn.disabled=false;callBtn.textContent="Call Mum again";
+      go(i);
+    }});
+  };
 })();
 </script>
 </body>
