@@ -118,7 +118,7 @@ class _Day21AppState extends State<Day21App> {
         return MaterialApp(
           title: 'Day21',
           debugShowCheckedModeBanner: false,
-          theme: missionTheme(handler?.color ?? wren.color),
+          theme: missionTheme(handler?.color ?? mum.color),
           navigatorKey: _c.navigatorKey,
           scaffoldMessengerKey: _c.messengerKey,
           home: Home(controller: _c),

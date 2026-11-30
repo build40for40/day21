@@ -18,11 +18,11 @@ void main() {
   );
 
   test('one alert per rung, in the handler\'s words', () {
-    final alerts = alertsFor(mission, wren, rungs);
+    final alerts = alertsFor(mission, mum, rungs);
     expect(alerts, hasLength(rungs.length));
-    expect(alerts.first.title, 'Wren · SILVER KITE');
+    expect(alerts.first.title, 'Mum · SILVER KITE');
     expect(alerts.first.payload.action, AlertAction.checkIn);
-    expect(alerts.first.channel.id, 'wren_check_in');
+    expect(alerts.first.channel.id, 'mum_check_in');
     expect(
       [for (final a in alerts) a.id],
       [for (var i = 1; i <= rungs.length; i++) i],
@@ -34,38 +34,38 @@ void main() {
 
   test('no nudge repeats inside a mission while the pool lasts', () {
     final nudges = [
-      for (final a in alertsFor(mission, hale, rungs))
+      for (final a in alertsFor(mission, mum, rungs))
         if (a.channel.rung == LineRung.nudge) a.body,
     ];
     expect(nudges.length, greaterThanOrEqualTo(3));
-    final pool = hale.lines[LineRung.nudge].length;
+    final pool = mum.lines[LineRung.nudge].length;
     final fresh = nudges.take(pool).toList();
     expect(fresh.toSet(), hasLength(fresh.length));
   });
 
   test('rescheduling the same mission picks the same lines', () {
-    final first = [for (final a in alertsFor(mission, wren, rungs)) a.body];
-    final again = [for (final a in alertsFor(mission, wren, rungs)) a.body];
+    final first = [for (final a in alertsFor(mission, mum, rungs)) a.body];
+    final again = [for (final a in alertsFor(mission, mum, rungs)) a.body];
     expect(again, first);
   });
 
   test('the final call takes over the screen and opens the call', () {
     final finals = alertsFor(
       mission,
-      hale,
+      mum,
       rungs,
     ).where((a) => a.fullScreen).toList();
     expect(finals, isNotEmpty);
     expect(finals.first.at, mission.dossier.lastSafeMoment);
     expect(finals.first.payload.encode(), 'call:m1:final_call');
-    expect(finals.first.channel.id, 'hale_final_call');
+    expect(finals.first.channel.id, 'mum_final_call');
   });
 
   test('one channel per handler per rung, voiced once audio is bundled', () {
     final channels = channelsFor(handlers);
     expect(channels, hasLength(handlers.length * notifiedRungs.length));
     expect(channels.map((c) => c.id).toSet(), hasLength(channels.length));
-    expect(channels.first.name, 'Wren: check-ins');
+    expect(channels.first.name, 'Mum: check-ins');
     expect(channels.every((c) => c.sound == null), isTrue);
   });
 
@@ -81,11 +81,11 @@ void main() {
   });
 
   test('the call back rings as a call', () {
-    final alert = callBackAlert(mission, wren, briefedAt);
+    final alert = callBackAlert(mission, mum, briefedAt);
     expect(alert.id, callBackAlertId);
     expect(alert.fullScreen, isTrue);
     expect(alert.payload.rung, 'call_back');
-    expect(alert.channel.id, 'wren_call_back');
+    expect(alert.channel.id, 'mum_call_back');
   });
 
   group('every line', () {
@@ -147,10 +147,30 @@ void main() {
   });
 
   test('LinePicker cycles a pool without repeats, then starts again', () {
-    final picker = LinePicker(wren.lines, 'mission-1');
-    final pool = wren.lines[LineRung.nudge];
+    final picker = LinePicker(mum.lines, 'mission-1');
+    final pool = mum.lines[LineRung.nudge];
     final firstRound = [for (final _ in pool) picker.next(LineRung.nudge)];
     expect(firstRound.toSet(), pool.toSet());
     expect(picker.next(LineRung.nudge), firstRound.first);
   });
+
+  test(
+    'fills the stakes into the final call, with a fallback for old missions',
+    () {
+      expect(
+        fillLine(
+          'Final window, Agent. {stakes}. {objective}. Now.',
+          codename: 'SILVER KITE',
+          objective: 'Pick up Maya',
+          time: '15:30',
+          stakes: 'Maya waits alone at the gate.',
+        ),
+        'Final window, Agent. Maya waits alone at the gate. Pick up Maya. Now.',
+      );
+      expect(
+        fillLine('{stakes}.', codename: '', objective: '', time: ''),
+        'This one matters.',
+      );
+    },
+  );
 }

@@ -8,8 +8,8 @@ What's wired for the handlers' voices, what a human still has to do with an Elev
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Voices, stings, greetings and line pools | `workers/api/src/voices.json` | Five handlers written. Wren and Hale are registered, Tally, Bernie and Thistle are not |
-| The app's line pools | `apps/mobile/lib/handlers/handlers.dart` | Wren and Hale, 8 lines per rung, mirroring `voices.json` |
+| Voices, stings, greetings and line pools | `workers/api/src/voices.json` | Four handlers written. Mum is registered, Tally, Bernie and Thistle are not |
+| The app's line pools | `apps/mobile/lib/handlers/handlers.dart` | Mum, 8 lines per rung, mirroring `voices.json` |
 | Live speech | `POST /day21/api/v1/speech` in `workers/api/src/speech.ts` | Answers 503 `speech_offline` until the key is set |
 | The handler's voice in the call | `lib/voice/cloud/worker_text_to_speech.dart` inside `lib/voice/fallback_text_to_speech.dart`, passed as `characterVoice` in `lib/main.dart` | Wired. Falls back to the phone's voice today, because of the 503 |
 | Pre-rendered audio | `scripts/prerender-voices.mjs` | Dry run works. Nothing rendered, nothing bundled |
@@ -29,8 +29,7 @@ The Worker uses the first candidate that has an id. Candidates are in the resear
 
 | Handler | Registered | Calls you | Voice used now | Other candidates |
 | --- | --- | --- | --- | --- |
-| Wren | Yes | Agent | Alicia `BFd5oBc2DDna33pSi4Gf` | Florence `22N9cF8z0o7y23njdyaY`, Harriet `aAsWcN5jdLdiYG7Hq0YL`, Voice Design |
-| Hale | Yes | Agent | Finley `fnYMz3F5gMEDGMWcH1ex` | Eldrin `6WwXjDDEMyNmFG95zycZ`, Lawrence `ktkP7Nsj67dw2zcplQYt`, Voice Design |
+| Mum | Yes | Agent | Harriet `aAsWcN5jdLdiYG7Hq0YL` | Voice Design |
 | Tally | No | Captain | Elowen `dvbL7qkNGZY1IqPGZAjM`, a stand-in | Voice Design first, then Elara `WQP7cQUF5aAS6Axh5yaa` |
 | Bernie | No | Skip | Wyatt `FrS6cKLB1wg4WYgPa9GW`, a stand-in and probably an American man | Voice Design first, then Baxter `jSuBIjxMKhqIfb0wCK1F` |
 | Thistle | No | Traveller | Florence `22N9cF8z0o7y23njdyaY`, a stand-in | Voice Design first, then Callum `fs2OqxduwXgp9foh2xjK` |
@@ -39,7 +38,7 @@ Tally, Bernie and Thistle want a designed voice. Their `Voice Design` candidate 
 
 ### The speech route
 
-`POST /day21/api/v1/speech` with `{"handler": "wren", "text": "Agent. It's time."}` and the usual `X-Install-Id` header.
+`POST /day21/api/v1/speech` with `{"handler": "mum", "text": "Agent. It's time."}` and the usual `X-Install-Id` header.
 
 - Returns raw mono PCM at 24 kHz with an `X-Sample-Rate` header. The app assumes 16-bit signed little-endian, which ElevenLabs' docs don't spell out. If the voice comes out as noise, that assumption is the first thing to check.
 - Uses `eleven_flash_v2_5` on the streaming endpoint, the same call the Day 11 prototype makes.
@@ -70,7 +69,7 @@ Expect the voice to change mid call when a sentence falls back. That is the trad
 
 3. **Check notice periods.** The Infinity voices should have an infinite notice period. Harriet is a community voice and hers was never checked. Don't ship a community voice with no notice period. The search commands are in section 4 of the research doc.
 
-4. **Run Voice Design for Tally, Bernie and Thistle** (and for Wren or Hale if no candidate fits). Each handler's `voice.designPrompt` in `voices.json` is ready to paste.
+4. **Run Voice Design for Tally, Bernie and Thistle** (and for Mum if Harriet doesn't fit). Each handler's `voice.designPrompt` in `voices.json` is ready to paste.
 
    ```sh
    jq -r '.handlers[] | select(.id == "tally") | .voice.designPrompt' workers/api/src/voices.json
@@ -93,13 +92,13 @@ Expect the voice to change mid call when a sentence falls back. That is the trad
 
    ```sh
    node scripts/prerender-voices.mjs --dry-run     # what it would make, and the cost
-   node scripts/prerender-voices.mjs               # Wren and Hale
+   node scripts/prerender-voices.mjs               # Mum
    node scripts/prerender-voices.mjs --all         # the fast follows too
    ```
 
    It skips files that already exist unless you pass `--force`, so after changing a line or a voice, delete that file or force it. It defaults to `eleven_v4` through the Text to Dialogue endpoint. If the account can't use that, pass `--model eleven_v3`. If the jump between a pre-rendered line and the live Flash voice is jarring, pass `--model eleven_flash_v2_5`, which also halves the cost.
 
-   The last dry run: 107 files and 7,023 characters for Wren and Hale, about $0.56 on v4. All five handlers come to 272 files and 18,009 characters, about $1.44. One take each.
+   The last dry run was for Wren and Hale, who Mum has replaced. Run `--dry-run` again for Mum's count and cost.
 
 8. **Listen to all of it**, then strip metadata if any file carries some (`exiftool -all= -overwrite_original <file>`) and commit the audio.
 
@@ -107,10 +106,10 @@ Expect the voice to change mid call when a sentence falls back. That is the trad
 
 | What | Where | Named |
 | --- | --- | --- |
-| Stings, one per handler per notified rung | `apps/mobile/android/app/src/main/res/raw/` | `<handler>_<rung>.mp3`, such as `wren_final_call.mp3` |
+| Stings, one per handler per notified rung | `apps/mobile/android/app/src/main/res/raw/` | `<handler>_<rung>.mp3`, such as `mum_final_call.mp3` |
 | Every line with no placeholder, plus the call greetings | `apps/mobile/assets/voice/<handler>/` | `<rung>_<number>.mp3`, such as `stand_down_03.mp3` |
 
-- A sting's name is the channel's `baseId` in `alerts.dart` (`wren_check_in`, `wren_slot`, `wren_nudge`, `wren_final_call`, `wren_call_back`). Android finds a raw resource by name without the extension, so mp3 is fine.
+- A sting's name is the channel's `baseId` in `alerts.dart` (`mum_check_in`, `mum_slot`, `mum_nudge`, `mum_final_call`, `mum_call_back`). Android finds a raw resource by name without the extension, so mp3 is fine.
 - `<number>` is the line's position in its pool in `voices.json`, starting at 01. Lines with `{codename}`, `{objective}` or `{time}` are skipped, so the numbers have gaps. Reordering a pool changes which file is which: add new lines at the end.
 - Every pool has at least three lines with no placeholder. Debriefs, stand downs and call greetings have none at all, so all of those can be rendered.
 
@@ -132,8 +131,7 @@ Expect the voice to change mid call when a sentence falls back. That is the trad
 
 `personas.ts` and `shared.ts` were edited lightly rather than replaced:
 
-- **Wren** gained her world from the research: the Night Desk, the kettle, the sticking cabinet, the good stapler, and no gadgets, chases or weapons.
-- **Hale** gained his desk, the wobbly chair and the green pen, says when he isn't sure, and slows down on the final call instead of speeding up.
+- **Mum** replaced Wren and Hale as the one handler. Her persona and lines come from `docs/mum.md`.
 - **Call rules** gained one line: never tell someone who is driving to hurry, say one short thing at a time and offer to go quiet. The rule about saying yes plainly when asked whether you're an AI was already there.
 
 Suggestions not made:
@@ -144,7 +142,7 @@ Suggestions not made:
 
 ## Not verified
 
-- How any voice sounds, including whether Alicia and Finley fit Wren and Hale, and each voice's gender and accent.
+- How any voice sounds, including whether Harriet fits Mum, and each voice's gender and accent.
 - That Infinity voices work through the API on a Starter plan.
 - That `eleven_v4` is accepted on the endpoint the script uses, and the request shape for Text to Dialogue.
 - The PCM sample format, and real latency from a phone through the Worker.

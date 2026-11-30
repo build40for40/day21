@@ -19,6 +19,9 @@ export interface MissionContext {
   deadline: Date;
   last_safe_moment: Date;
   trap: string;
+  /** What failing costs. Older apps don't send it. */
+  stakes: string;
+  intel: string;
   briefed_at: Date;
 }
 
@@ -46,7 +49,7 @@ export const missionAccomplished: Anthropic.Tool = {
 export function parseTurnRequest(input: unknown): TurnRequest {
   const bad = (message: string) => new HttpError(400, "invalid_turn", { message });
   if (!isPlainObject(input)) throw bad("Send {handler, rung, now, mission, messages}.");
-  if (!isHandlerId(input.handler)) throw bad("handler must be wren or hale.");
+  if (!isHandlerId(input.handler)) throw bad("handler must be mum.");
   if (!isRung(input.rung)) throw bad("rung must be brief, check_in, nudge, final_call or call_back.");
   const m = input.mission;
   if (!isPlainObject(m)) throw bad("mission must be the dossier.");
@@ -54,6 +57,8 @@ export function parseTurnRequest(input: unknown): TurnRequest {
     codename: text(m, "codename", 80, "invalid_turn"),
     objective: text(m, "objective", 400, "invalid_turn"),
     trap: text(m, "trap", 600, "invalid_turn", { optional: true }),
+    stakes: text(m, "stakes", 600, "invalid_turn", { optional: true }),
+    intel: text(m, "intel", 1_200, "invalid_turn", { optional: true }),
     deadline: instant(m, "deadline", "invalid_turn"),
     last_safe_moment: instant(m, "last_safe_moment", "invalid_turn"),
     briefed_at: instant(m, "briefed_at", "invalid_turn"),
@@ -75,12 +80,15 @@ export function missionBriefing({ handler, rung, now, mission }: TurnRequest): s
     `You are ${persona.name}.`,
     persona.persona,
     `Why this call is happening: ${rungReason(rung)} Tone right now: ${persona.heat[rung]}`,
+    rung === "final_call" && mission.stakes ? `The real cost to say in plain words: ${mission.stakes}` : null,
     "The mission dossier:",
     `- Codename: ${mission.codename}`,
     `- Objective: ${mission.objective}`,
     `- Deadline: ${londonSpoken(mission.deadline)} (${toDeadline >= 0 ? `in ${humanDuration(toDeadline)}` : `${humanDuration(-toDeadline)} ago`})`,
     `- Last safe moment to start: ${londonSpoken(mission.last_safe_moment)} (${toSafe >= 0 ? `in ${humanDuration(toSafe)}` : `passed ${humanDuration(-toSafe)} ago`})`,
     mission.trap ? `- The trap: ${mission.trap}` : null,
+    mission.stakes ? `- The stakes, what failing costs: ${mission.stakes}` : null,
+    mission.intel ? `- Intel from the briefing: ${mission.intel}` : null,
     `- Intel age: briefed at ${londonSpoken(mission.briefed_at)}, ${humanDuration(now.getTime() - mission.briefed_at.getTime())} ago.`,
     `It's now ${londonSpoken(now)} UK time.`,
   ];

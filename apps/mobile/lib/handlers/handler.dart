@@ -81,10 +81,20 @@ String fillLine(
   required String codename,
   required String objective,
   required String time,
+  String stakes = '',
 }) => line
     .replaceAll('{codename}', codename)
     .replaceAll('{objective}', objective)
-    .replaceAll('{time}', time);
+    .replaceAll('{time}', time)
+    .replaceAll(
+      '{stakes}',
+      stakes.isEmpty ? 'This one matters' : _clause(stakes),
+    );
+
+/// [stakes] as a clause between full stops: no trailing full stop, so
+/// "{stakes}." doesn't come out as two.
+String _clause(String stakes) =>
+    stakes.trim().replaceAll(RegExp(r'[.!]+$'), '');
 
 /// Hands out lines from each pool without repeating any inside one mission
 /// until the pool runs out. The order is shuffled by [seed] (the mission

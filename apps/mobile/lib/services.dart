@@ -91,8 +91,11 @@ class MissionController extends ChangeNotifier {
   MissionStore get _store => services.store;
   DateTime get now => services.clock();
 
-  Handler? get handler =>
-      _store.handlerId == null ? null : handlerById(_store.handlerId);
+  /// With one handler there's nothing to pick: everyone gets Mum. An id
+  /// saved by an older build falls back to the first handler too.
+  Handler? get handler => _store.handlerId == null && handlers.length > 1
+      ? null
+      : handlerById(_store.handlerId);
   Mission? get mission => _store.current;
   List<Mission> get history => _store.history;
 
@@ -169,18 +172,30 @@ class MissionController extends ChangeNotifier {
       status: MissionStatus.complete,
       endedAt: now,
       photoPath: photoPath,
-      debriefLine:
-          handlerLine ??
-          LinePicker(
-            handlerById(open.handlerId).lines,
-            open.id,
-          ).next(LineRung.debrief),
+      debriefLine: handlerLine ?? debriefLineFor(open, now),
     );
     await _store.close(done);
     debrief = done;
     notifyListeners();
     return done;
   }
+
+  /// The handler's line for the report when the call didn't give one.
+  /// Finishing before the last safe moment earns the pilot episode pride
+  /// lines, the first [earlyDebriefLines] of the pool.
+  static String debriefLineFor(Mission mission, DateTime at) {
+    final pool = handlerById(mission.handlerId).lines[LineRung.debrief];
+    final early = at.isBefore(mission.dossier.lastSafeMoment);
+    final split = earlyDebriefLines.clamp(0, pool.length);
+    var choices = early ? pool.sublist(0, split) : pool.sublist(split);
+    if (choices.isEmpty) choices = pool;
+    if (choices.isEmpty) return '';
+    return choices[mission.id.hashCode.abs() % choices.length];
+  }
+
+  /// How many of the debrief lines at the top of a pool are for finishing
+  /// early.
+  static const earlyDebriefLines = 3;
 
   /// Stand down: no shame, nothing more fires, brief the next one.
   Future<String?> standDown() async {
