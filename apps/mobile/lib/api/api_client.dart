@@ -26,7 +26,7 @@ class ApiException implements Exception {
     );
   }
 
-  /// `handlers_offline`, `rate_limited`, `daily_cap`, `brief_unclear`,
+  /// `handlers_offline`, `rate_limited`, `daily_cap`, `turn_failed`,
   /// `network` and so on.
   final String code;
   final int? status;
@@ -55,9 +55,32 @@ class TurnText extends TurnEvent {
   final String delta;
 }
 
-/// The handler heard it's done and filed the mission.
-class TurnComplete extends TurnEvent {
-  const TurnComplete();
+/// Capture ended: the handler filed the mission.
+class TurnMission extends TurnEvent {
+  const TurnMission(this.mission);
+
+  final FiledMission mission;
+}
+
+/// A check-in ended. [outcome] is `continuing`, `done` or `stood_down`.
+class TurnEndCall extends TurnEvent {
+  const TurnEndCall({required this.outcome, this.note = '', this.nextCheckIn});
+
+  final String outcome;
+
+  /// The handler's note for its next call.
+  final String note;
+
+  /// An extra call the handler agreed to on this one.
+  final DateTime? nextCheckIn;
+}
+
+/// The final call closed the mission.
+class TurnClose extends TurnEvent {
+  const TurnClose({required this.success, this.debrief = ''});
+
+  final bool success;
+  final String debrief;
 }
 
 /// The line has finished.
@@ -98,57 +121,35 @@ class ApiClient {
     'X-Install-Id': installId(),
   };
 
-  /// Turns what they typed into a dossier, in [handlerId]'s voice.
-  Future<Dossier> brief({
-    required String text,
-    required String handlerId,
-    required DateTime now,
-    List<String> recentCodenames = const [],
-  }) async {
-    final http.Response response;
-    try {
-      response = await _http
-          .post(
-            Uri.parse('$base/missions/brief'),
-            headers: _headers,
-            body: jsonEncode({
-              'text': text,
-              'handler': handlerId,
-              'now': now.toUtc().toIso8601String(),
-              'recent_codenames': recentCodenames,
-            }),
-          )
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const ApiException('network');
-    } on http.ClientException {
-      throw const ApiException('network');
-    }
-    if (response.statusCode != 200) {
-      throw ApiException.fromResponse(response.statusCode, response.body);
-    }
-    final json = jsonDecode(response.body) as Map<String, Object?>;
-    return Dossier.fromJson(json['dossier'] as Map<String, Object?>);
-  }
-
-  /// Streams one handler turn on the call.
+  /// Streams one handler turn of a call at [stage]: `capture`, `check_in`
+  /// or `final`.
   Stream<TurnEvent> turn({
     required String handlerId,
-    required String rung,
-    required Mission mission,
+    required String stage,
     required List<CallLine> lines,
     required DateTime now,
+    Mission? mission,
+    List<String> recentTitles = const [],
+    bool firstCall = false,
+    bool userCalled = false,
+    String purpose = '',
+    bool knownSuccess = false,
     bool silent = false,
   }) async* {
     final request = http.Request('POST', Uri.parse('$base/missions/turn'))
       ..headers.addAll(_headers)
       ..body = jsonEncode({
         'handler': handlerId,
-        'rung': rung,
+        'stage': stage,
         'now': now.toUtc().toIso8601String(),
-        'mission': mission.toCallJson(),
         'messages': [for (final line in lines) line.toJson()],
         'silent': silent,
+        if (mission == null) 'recent_titles': recentTitles,
+        if (mission == null) 'first_call': firstCall,
+        'mission': ?mission?.toCallJson(),
+        if (stage == 'check_in') 'trigger': userCalled ? 'user' : 'scheduled',
+        if (purpose.isNotEmpty) 'purpose': purpose,
+        if (knownSuccess) 'known_outcome': 'success',
       });
     final http.StreamedResponse response;
     try {
@@ -171,8 +172,22 @@ class ApiClient {
         switch (message.event) {
           case 'text':
             yield TurnText(data['delta'] as String? ?? '');
-          case 'complete':
-            yield const TurnComplete();
+          case 'mission':
+            yield TurnMission(
+              FiledMission.fromJson(data['mission'] as Map<String, Object?>),
+            );
+          case 'end_call':
+            final next = data['next_check_in'];
+            yield TurnEndCall(
+              outcome: data['outcome'] as String? ?? 'continuing',
+              note: data['note'] as String? ?? '',
+              nextCheckIn: next is String ? DateTime.parse(next) : null,
+            );
+          case 'close':
+            yield TurnClose(
+              success: data['outcome'] == 'success',
+              debrief: data['debrief'] as String? ?? '',
+            );
           case 'done':
             finished = true;
             yield const TurnDone();

@@ -1,13 +1,11 @@
 import 'dart:async';
 
-import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../handlers/handler.dart';
-import '../mission/ladder.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import 'alerts.dart';
@@ -19,7 +17,7 @@ class AlertReadiness {
   /// Notifications are allowed for the app.
   final bool notifications;
 
-  /// The final call and call backs are let through Do Not Disturb.
+  /// The handler's calls are let through Do Not Disturb.
   final bool throughDnd;
 
   bool get ready => notifications && throughDnd;
@@ -38,21 +36,25 @@ abstract interface class Escalation {
   /// this opens the system's Do Not Disturb access list.
   Future<void> requestDndAccess();
 
-  /// Replaces whatever was scheduled with the ladder for [mission].
-  Future<void> schedule(Mission mission, Handler handler, {DateTime? now});
-
-  /// The handler rings back shortly, after they hung up before it was done.
-  Future<void> scheduleCallBack(
+  /// Replaces whatever was scheduled with every alarm still to come for
+  /// [mission]. [now] is the app's clock, and [skew] is how far the test
+  /// panel has moved it ahead of the phone's: each alarm fires that much
+  /// sooner in real time.
+  Future<void> schedule(
     Mission mission,
     Handler handler, {
-    DateTime? now,
+    required DateTime now,
+    Duration skew = Duration.zero,
   });
 
   /// Complete or stood down: nothing more fires.
   Future<void> cancelAll();
 
-  /// Puts the slot they picked in their calendar, through the calendar app.
-  Future<bool> addSlotToCalendar(Mission mission, DateTime slot);
+  /// Shows [alert] straight away, for testing how it arrives.
+  Future<void> fireNow(PlannedAlert alert);
+
+  /// How many alarms the phone is holding for the app.
+  Future<int> pendingCount();
 
   /// Taps on the handler's notifications, including the one that launched
   /// the app.
@@ -63,8 +65,8 @@ abstract interface class Escalation {
 }
 
 /// [Escalation] with `flutter_local_notifications`: exact alarms on Android,
-/// the time sensitive level on iOS, and a full screen call alert for the
-/// final mission call.
+/// the time sensitive level on iOS, and a full screen call alert each time
+/// the handler rings.
 class LocalEscalation implements Escalation {
   LocalEscalation({FlutterLocalNotificationsPlugin? plugin})
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -88,7 +90,10 @@ class LocalEscalation implements Escalation {
       ),
       onDidReceiveNotificationResponse: (response) {
         final payload = AlertPayload.parse(response.payload);
-        if (payload != null) _taps.add(payload);
+        if (payload == null) return;
+        final id = response.id;
+        if (id != null) unawaited(_plugin.cancel(id: id));
+        _taps.add(payload);
       },
     );
   }
@@ -153,38 +158,14 @@ class LocalEscalation implements Escalation {
   Future<void> schedule(
     Mission mission,
     Handler handler, {
-    DateTime? now,
+    required DateTime now,
+    Duration skew = Duration.zero,
   }) async {
     await init();
     await _plugin.cancelAll();
-    final rungs = ladder(
-      now: now ?? DateTime.now(),
-      deadline: mission.dossier.deadline,
-      lastSafeMoment: mission.dossier.lastSafeMoment,
-      committedSlot: mission.committedSlot,
-    );
     final throughDnd = await _throughDnd();
-    for (final alert in alertsFor(mission, handler, rungs)) {
-      await _show(alert, throughDnd: throughDnd);
-    }
-  }
-
-  @override
-  Future<void> scheduleCallBack(
-    Mission mission,
-    Handler handler, {
-    DateTime? now,
-  }) async {
-    await init();
-    final at = callBackAt(
-      now: now ?? DateTime.now(),
-      deadline: mission.dossier.deadline,
-    );
-    if (at != null) {
-      await _show(
-        callBackAlert(mission, handler, at),
-        throughDnd: await _throughDnd(),
-      );
+    for (final alert in alertsFor(mission, handler, now)) {
+      await _schedule(alert, alert.at.subtract(skew), throughDnd: throughDnd);
     }
   }
 
@@ -194,42 +175,50 @@ class LocalEscalation implements Escalation {
     await _plugin.cancelAll();
   }
 
+  @override
+  Future<void> fireNow(PlannedAlert alert) async {
+    await init();
+    await _plugin.show(
+      id: alert.id,
+      title: alert.title,
+      body: alert.body,
+      notificationDetails: _details(alert, throughDnd: await _throughDnd()),
+      payload: alert.payload.encode(),
+    );
+  }
+
+  @override
+  Future<int> pendingCount() async {
+    await init();
+    return (await _plugin.pendingNotificationRequests()).length;
+  }
+
   Future<bool> _throughDnd() async =>
       await _android?.hasNotificationPolicyAccess() ?? false;
 
-  Future<void> _show(PlannedAlert alert, {required bool throughDnd}) async {
+  NotificationDetails _details(PlannedAlert alert, {required bool throughDnd}) {
     final channel = alert.channel;
     final sound = channel.sound;
     final voice = sound == null
         ? null
         : RawResourceAndroidNotificationSound(sound);
-    final android = channel.isCall
-        ? AndroidNotificationDetails(
-            // Android fixes a channel's Do Not Disturb bypass when the
-            // channel is created, so access granted later needs a new id.
-            throughDnd ? '${channel.id}_dnd' : channel.id,
-            channel.name,
-            channelDescription: channel.description,
-            importance: Importance.max,
-            priority: Priority.max,
-            category: AndroidNotificationCategory.call,
-            fullScreenIntent: true,
-            channelBypassDnd: throughDnd,
-            audioAttributesUsage: AudioAttributesUsage.alarm,
-            sound: voice,
-            ongoing: true,
-            autoCancel: false,
-          )
-        : AndroidNotificationDetails(
-            channel.id,
-            channel.name,
-            channelDescription: channel.description,
-            importance: Importance.high,
-            priority: Priority.high,
-            category: AndroidNotificationCategory.reminder,
-            sound: voice,
-          );
-    final details = NotificationDetails(
+    final android = AndroidNotificationDetails(
+      // Android fixes a channel's Do Not Disturb bypass when the channel is
+      // created, so access granted later needs a new id.
+      throughDnd ? '${channel.id}_dnd' : channel.id,
+      channel.name,
+      channelDescription: channel.description,
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.call,
+      fullScreenIntent: true,
+      channelBypassDnd: throughDnd,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      sound: voice,
+      ongoing: true,
+      autoCancel: false,
+    );
+    return NotificationDetails(
       android: android,
       iOS: const DarwinNotificationDetails(
         interruptionLevel: InterruptionLevel.timeSensitive,
@@ -237,10 +226,18 @@ class LocalEscalation implements Escalation {
         presentSound: true,
       ),
     );
+  }
+
+  Future<void> _schedule(
+    PlannedAlert alert,
+    DateTime at, {
+    required bool throughDnd,
+  }) async {
+    final details = _details(alert, throughDnd: throughDnd);
     try {
       await _plugin.zonedSchedule(
         id: alert.id,
-        scheduledDate: tz.TZDateTime.from(alert.at, london),
+        scheduledDate: tz.TZDateTime.from(at, london),
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.alarmClock,
         title: alert.title,
@@ -252,7 +249,7 @@ class LocalEscalation implements Escalation {
       debugPrint('Exact alarm refused (${e.code}), scheduling inexact');
       await _plugin.zonedSchedule(
         id: alert.id,
-        scheduledDate: tz.TZDateTime.from(alert.at, london),
+        scheduledDate: tz.TZDateTime.from(at, london),
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         title: alert.title,
@@ -260,21 +257,5 @@ class LocalEscalation implements Escalation {
         payload: alert.payload.encode(),
       );
     }
-  }
-
-  @override
-  Future<bool> addSlotToCalendar(Mission mission, DateTime slot) {
-    final d = mission.dossier;
-    return Add2Calendar.addEvent2Cal(
-      Event(
-        title: 'Mission ${d.codename}: ${d.objective}',
-        description:
-            '${d.trap}\n\nLast safe moment ${ukClock(d.lastSafeMoment)}.',
-        startDate: slot,
-        endDate: slot.add(const Duration(minutes: 30)),
-        timeZone: 'Europe/London',
-        iosParams: const IOSParams(reminder: Duration(minutes: 10)),
-      ),
-    );
   }
 }

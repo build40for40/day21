@@ -1,4 +1,3 @@
-import { BriefError, parseBriefRequest, runBrief } from "./brief";
 import { createClient } from "./claude";
 import { BASE_PATH, HttpError, error, json, readJson } from "./http";
 import { checkLimits, installId } from "./limits";
@@ -20,18 +19,6 @@ export default {
         if (request.method !== "GET") return methodNotAllowed("GET");
         return json({ ok: true, handlers: Boolean(env.ANTHROPIC_API_KEY?.trim()) });
       }
-      if (pathname === `${BASE_PATH}/missions/brief`) {
-        if (request.method !== "POST") return methodNotAllowed("POST");
-        const key = await guard(env, request);
-        const brief = parseBriefRequest(await readJson(request, MAX_BODY));
-        try {
-          return json({ dossier: await runBrief(createClient(key), brief) });
-        } catch (e) {
-          if (e instanceof BriefError) return error(422, "brief_unclear", { message: "The handler couldn't make a mission out of that. Say what and by when." });
-          console.error("brief failed", e);
-          return error(502, "handler_unreachable", { message: "Lost contact with the handler. Try again." });
-        }
-      }
       if (pathname === `${BASE_PATH}/missions/turn`) {
         if (request.method !== "POST") return methodNotAllowed("POST");
         const key = await guard(env, request);
@@ -41,6 +28,7 @@ export default {
         const encoder = new TextEncoder();
         const emit = (event: TurnEvent) => void writer.write(encoder.encode(sse(event))).catch(() => {});
         const work = runTurn(createClient(key), turn, emit)
+          .then(() => {})
           .catch((e) => {
             console.error("turn failed", e);
             const message = e instanceof TurnError ? e.message : "Lost contact with the handler.";

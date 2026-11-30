@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HANDLER_IDS, PERSONAS, type HandlerId } from "./prompts/personas";
+import { HANDLER_IDS, castFor } from "./prompts/theme";
 import { HANDLER_VOICES, LINE_RUNGS, PLACEHOLDERS, STING_RUNGS, handlerVoice, isRenderable, voiceIdFor } from "./voices";
 
 const ALWAYS_RENDERABLE = ["debrief", "standDown", "callGreeting"];
@@ -30,7 +30,10 @@ describe("handler voices", () => {
   it("registers exactly the handlers the personas know, with the fast follows waiting", () => {
     const registered = HANDLER_VOICES.filter((handler) => handler.registered);
     expect(registered.map((handler) => handler.id)).toEqual([...HANDLER_IDS]);
-    for (const handler of registered) expect(handler).toMatchObject({ name: PERSONAS[handler.id as HandlerId].name, pack: "spy", callsPlayer: "Agent" });
+    for (const handler of registered) {
+      const { theme, persona } = castFor(handler.id);
+      expect(handler).toMatchObject({ name: persona.name, pack: theme.id, callsPlayer: theme.player });
+    }
     expect(HANDLER_VOICES.filter((handler) => !handler.registered).map((handler) => [handler.id, handler.callsPlayer])).toEqual([
       ["tally", "Captain"],
       ["bernie", "Skip"],
