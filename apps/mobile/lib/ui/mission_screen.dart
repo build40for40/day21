@@ -95,122 +95,120 @@ class _MissionScreenState extends State<MissionScreen> {
         ),
         actions: [DebugButton(controller: _c)],
       ),
-      body: Blueprint(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-            children: [
-              TestClockBanner(controller: _c),
-              if (!expired) _AlertsCard(controller: _c, handler: pack),
-              Center(
-                child: Bezel(
-                  left: expired ? Duration.zero : left,
-                  size: 248,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          expired ? "Time's up" : countdown(left),
-                          key: const Key('countdown'),
-                          style: Spectrum.clock.copyWith(
-                            color: closing ? Spectrum.brass : Spectrum.bone,
-                          ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+          children: [
+            TestClockBanner(controller: _c),
+            if (!expired) _AlertsCard(controller: _c, handler: pack),
+            Center(
+              child: Bezel(
+                left: expired ? Duration.zero : left,
+                size: 248,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        expired ? "Time's up" : countdown(left),
+                        key: const Key('countdown'),
+                        style: Spectrum.clock.copyWith(
+                          color: closing ? Spectrum.brass : Spectrum.bone,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        (expired ? 'Deadline passed' : 'to go').toUpperCase(),
-                        style: Spectrum.file,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                mission.goal,
-                key: const Key('goal'),
-                textAlign: TextAlign.center,
-                style: text.titleLarge,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                expired
-                    ? 'The deadline was ${ukClockWithLocal(mission.deadline)}, '
-                          '${spokenDuration(-left)} ago. Did it get done?'
-                    : 'Done by ${ukWhen(mission.deadline, now)}.',
-                textAlign: TextAlign.center,
-                style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 24),
-              FilledButton.icon(
-                key: const Key('call'),
-                onPressed: _call,
-                icon: const Icon(Icons.call),
-                label: Text(
-                  closing ? 'Debrief with ${pack.name}' : 'Call ${pack.name}',
-                ),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                key: const Key('complete'),
-                onPressed: () => _call(knownSuccess: true),
-                icon: const Icon(Icons.check, color: Spectrum.brass),
-                label: const Text('Mission complete'),
-              ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: _standDown,
-                child: Text(
-                  'Stand down',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              ),
-              const SizedBox(height: 24),
-              if (mission.stakes.isNotEmpty) ...[
-                const Label('The stakes'),
-                Text(mission.stakes, style: text.bodyLarge),
-                const SizedBox(height: 20),
-              ],
-              if (mission.intel.isNotEmpty) ...[
-                const Label('Intel'),
-                Text(
-                  mission.intel,
-                  key: const Key('intel'),
-                  style: text.bodyLarge,
-                ),
-                const SizedBox(height: 20),
-              ],
-              Label('When ${pack.name} rings'),
-              for (final checkIn in mission.checkIns)
-                _ScheduleRow(
-                  at: checkIn.at,
-                  now: now,
-                  label: checkIn.purpose.isEmpty ? 'Check-in' : checkIn.purpose,
-                ),
-              _ScheduleRow(
-                at: mission.finalCallAt,
-                now: now,
-                label: 'Closing call, two minutes before the deadline',
-              ),
-              if (mission.notes.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Label("${pack.name}'s log"),
-                for (final note in mission.notes)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text(
-                      '${ukClock(note.at)}  ${note.text}',
-                      style: text.bodyMedium,
                     ),
-                  ),
-              ],
+                    const SizedBox(height: 6),
+                    Text(
+                      (expired ? 'Deadline passed' : 'to go').toUpperCase(),
+                      style: Spectrum.file,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              mission.goal,
+              key: const Key('goal'),
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              expired
+                  ? 'The deadline was ${ukClockWithLocal(mission.deadline)}, '
+                        '${spokenDuration(-left)} ago. Did it get done?'
+                  : 'Done by ${ukWhen(mission.deadline, now)}.',
+              textAlign: TextAlign.center,
+              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              key: const Key('call'),
+              onPressed: _call,
+              icon: const Icon(Icons.call),
+              label: Text(
+                closing ? 'Debrief with ${pack.name}' : 'Call ${pack.name}',
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('complete'),
+              onPressed: () => _call(knownSuccess: true),
+              icon: const Icon(Icons.check, color: Spectrum.brass),
+              label: const Text('Mission complete'),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: _standDown,
+              child: Text(
+                'Stand down',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
+            const Divider(),
+            if (mission.stakes.isNotEmpty) ...[
+              const Label('The stakes'),
+              Text(mission.stakes, style: text.bodyLarge),
               const SizedBox(height: 20),
-              EarpieceCard(controller: _c),
             ],
-          ),
+            if (mission.intel.isNotEmpty) ...[
+              const Label('Intel'),
+              Text(
+                mission.intel,
+                key: const Key('intel'),
+                style: text.bodyLarge,
+              ),
+              const SizedBox(height: 20),
+            ],
+            Label('When ${pack.name} rings'),
+            for (final checkIn in mission.checkIns)
+              _ScheduleRow(
+                at: checkIn.at,
+                now: now,
+                label: checkIn.purpose.isEmpty ? 'Check-in' : checkIn.purpose,
+              ),
+            _ScheduleRow(
+              at: mission.finalCallAt,
+              now: now,
+              label: 'Closing call, two minutes before the deadline',
+            ),
+            if (mission.notes.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              Label("${pack.name}'s log"),
+              for (final note in mission.notes)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '${ukClock(note.at)}  ${note.text}',
+                    style: text.bodyMedium,
+                  ),
+                ),
+            ],
+            const SizedBox(height: 20),
+            EarpieceCard(controller: _c),
+          ],
         ),
       ),
     );

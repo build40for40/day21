@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Spectrum's brand: black, bone and one line of brass, on a blueprint grid.
+/// Spectrum's brand: black, bone and one line of brass, with thin blueprint
+/// lines between sections.
 ///
 /// Two typefaces, the same as the website at build40for40.com/day21.
 /// Newsreader is for headlines only, a few big words at a time. IBM Plex
@@ -15,8 +16,9 @@ abstract final class Spectrum {
   static const faint = Color(0x29F1EEE7);
   static const brass = Color(0xFFC9A55C);
   static const red = Color(0xFFB4483C);
-  static const gridLine = Color(0x0F84AAD6);
-  static const gridMajor = Color(0x2484AAD6);
+
+  /// Thin blueprint lines that separate sections, like the website.
+  static const rule = Color(0x4784AAD6);
 
   static const serif = 'Newsreader';
   static const mono = 'IBMPlexMono';
@@ -115,7 +117,12 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
     textTheme: text,
     scaffoldBackgroundColor: Spectrum.black,
     canvasColor: Spectrum.black,
-    dividerColor: Spectrum.faint,
+    dividerColor: Spectrum.rule,
+    dividerTheme: const DividerThemeData(
+      color: Spectrum.rule,
+      thickness: 1,
+      space: 40,
+    ),
     disabledColor: Spectrum.muted.withValues(alpha: 0.6),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
@@ -202,48 +209,4 @@ class Label extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(text.toUpperCase(), style: Spectrum.file),
   );
-}
-
-/// The blueprint grid behind each screen: fine squares, a heavier line every
-/// five, like the planning sheet on the website.
-class Blueprint extends StatelessWidget {
-  const Blueprint({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _GridPainter(), child: child);
-}
-
-class _GridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    const step = 24.0;
-    final fine = Paint()
-      ..color = Spectrum.gridLine
-      ..strokeWidth = 1;
-    final major = Paint()
-      ..color = Spectrum.gridMajor
-      ..strokeWidth = 1;
-    var i = 0;
-    for (var x = 0.0; x <= size.width; x += step, i++) {
-      canvas.drawLine(
-        Offset(x, 0),
-        Offset(x, size.height),
-        i % 5 == 0 ? major : fine,
-      );
-    }
-    i = 0;
-    for (var y = 0.0; y <= size.height; y += step, i++) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        i % 5 == 0 ? major : fine,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GridPainter oldDelegate) => false;
 }

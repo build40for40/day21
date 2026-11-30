@@ -21,72 +21,70 @@ class DebriefScreen extends StatelessWidget {
     final taken = mission.timeTaken;
     final success = mission.status == MissionStatus.success;
     return Scaffold(
-      body: Blueprint(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-            children: [
-              const Center(child: Label('Mission report')),
-              const SizedBox(height: 16),
-              Center(
-                child: Bezel(
-                  left: success ? null : Duration.zero,
-                  size: 180,
-                  child: Icon(
-                    success ? Icons.check : Icons.close,
-                    size: 56,
-                    color: success ? Spectrum.brass : Spectrum.muted,
-                  ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+          children: [
+            const Center(child: Label('Mission report')),
+            const SizedBox(height: 16),
+            Center(
+              child: Bezel(
+                left: success ? null : Duration.zero,
+                size: 180,
+                child: Icon(
+                  success ? Icons.check : Icons.close,
+                  size: 56,
+                  color: success ? Spectrum.brass : Spectrum.muted,
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                mission.title,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              mission.title,
+              textAlign: TextAlign.center,
+              style: text.displaySmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              success ? 'Status: accomplished' : 'Status: not completed',
+              key: const Key('debrief-status'),
+              textAlign: TextAlign.center,
+              style: text.titleMedium?.copyWith(color: Spectrum.muted),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              '"${mission.debriefLine ?? ''}"',
+              textAlign: TextAlign.center,
+              style: Spectrum.voice.copyWith(fontSize: 17),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                pack.name,
                 textAlign: TextAlign.center,
-                style: text.displaySmall,
+                style: Spectrum.file,
               ),
-              const SizedBox(height: 4),
+            ),
+            const Divider(),
+            const Label('Mission'),
+            Text(mission.goal, style: text.titleLarge),
+            const SizedBox(height: 16),
+            const Label('Time taken'),
+            Text(
+              taken == null ? 'Unknown' : spokenDuration(taken),
+              style: text.titleLarge,
+            ),
+            if (mission.endedAt != null)
               Text(
-                success ? 'Status: accomplished' : 'Status: not completed',
-                key: const Key('debrief-status'),
-                textAlign: TextAlign.center,
-                style: text.titleMedium?.copyWith(color: Spectrum.muted),
+                '${success ? 'Done' : 'Closed'} at ${ukClockWithLocal(mission.endedAt!)}',
+                style: text.bodyMedium?.copyWith(color: Spectrum.muted),
               ),
-              const SizedBox(height: 20),
-              Text(
-                '"${mission.debriefLine ?? ''}"',
-                textAlign: TextAlign.center,
-                style: Spectrum.voice.copyWith(fontSize: 17),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  pack.name,
-                  textAlign: TextAlign.center,
-                  style: Spectrum.file,
-                ),
-              ),
-              const SizedBox(height: 28),
-              const Label('Mission'),
-              Text(mission.goal, style: text.titleLarge),
-              const SizedBox(height: 16),
-              const Label('Time taken'),
-              Text(
-                taken == null ? 'Unknown' : spokenDuration(taken),
-                style: text.titleLarge,
-              ),
-              if (mission.endedAt != null)
-                Text(
-                  '${success ? 'Done' : 'Closed'} at ${ukClockWithLocal(mission.endedAt!)}',
-                  style: text.bodyMedium?.copyWith(color: Spectrum.muted),
-                ),
-              const SizedBox(height: 32),
-              FilledButton(
-                onPressed: onDone,
-                child: const Text('Brief the next one'),
-              ),
-            ],
-          ),
+            const SizedBox(height: 32),
+            FilledButton(
+              onPressed: onDone,
+              child: const Text('Brief the next one'),
+            ),
+          ],
         ),
       ),
     );
