@@ -4,16 +4,21 @@ on:
   pull_request:
     paths:
       - workers/api/**
+      - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
+      - .node-version
       - .github/workflows/api.yml
   push:
     branches: [main]
     paths:
       - workers/api/**
+      - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
+      - .node-version
       - .github/workflows/api.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,19 +29,34 @@ defaults:
 
 concurrency:
   group: api-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     name: Typecheck and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: build40for40/actions/setup@v1
       - run: pnpm typecheck
       - run: pnpm test
+
+  deploy:
+    name: Deploy to build40for40.com/day21/api
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: api-deploy
+      cancel-in-progress: false
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: build40for40/actions/setup@v1
+        id: setup
+      - uses: build40for40/actions/deploy-worker@v1
+        with:
+          api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          working-directory: workers/api
+          package-manager: ${{ steps.setup.outputs.package-manager }}
+          secrets: |
+            ANTHROPIC_API_KEY
