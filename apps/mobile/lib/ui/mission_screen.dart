@@ -7,6 +7,7 @@ import '../handlers/handler.dart';
 import '../handlers/handlers.dart';
 import '../mission/uk_time.dart';
 import '../services.dart';
+import 'bezel.dart';
 import 'call_screen.dart';
 import 'debug_panel.dart';
 import 'earpiece_card.dart';
@@ -88,53 +89,99 @@ class _MissionScreenState extends State<MissionScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text('${pack.name} · ${mission.title}'),
+        title: Text(
+          '${pack.name} · ${mission.title}',
+          style: Spectrum.file.copyWith(fontSize: 13),
+        ),
         actions: [DebugButton(controller: _c)],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           children: [
             TestClockBanner(controller: _c),
             if (!expired) _AlertsCard(controller: _c, handler: pack),
-            Label(expired ? 'Deadline passed' : 'Deadline in'),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                expired ? "Time's up" : countdown(left),
-                key: const Key('countdown'),
-                style: text.displayLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: closing ? scheme.error : null,
+            Center(
+              child: Bezel(
+                left: expired ? Duration.zero : left,
+                size: 248,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        expired ? "Time's up" : countdown(left),
+                        key: const Key('countdown'),
+                        style: Spectrum.clock.copyWith(
+                          color: closing ? Spectrum.brass : Spectrum.bone,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      (expired ? 'Deadline passed' : 'to go').toUpperCase(),
+                      style: Spectrum.file,
+                    ),
+                  ],
                 ),
               ),
             ),
+            const SizedBox(height: 20),
+            Text(
+              mission.goal,
+              key: const Key('goal'),
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
+            ),
+            const SizedBox(height: 4),
             Text(
               expired
                   ? 'The deadline was ${ukClockWithLocal(mission.deadline)}, '
                         '${spokenDuration(-left)} ago. Did it get done?'
                   : 'Done by ${ukWhen(mission.deadline, now)}.',
-              style: text.bodyLarge,
+              textAlign: TextAlign.center,
+              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 20),
-            const Label('Mission'),
-            Text(mission.goal, key: const Key('goal'), style: text.titleLarge),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              key: const Key('call'),
+              onPressed: _call,
+              icon: const Icon(Icons.call),
+              label: Text(
+                closing ? 'Debrief with ${pack.name}' : 'Call ${pack.name}',
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const Key('complete'),
+              onPressed: () => _call(knownSuccess: true),
+              icon: const Icon(Icons.check, color: Spectrum.brass),
+              label: const Text('Mission complete'),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: _standDown,
+              child: Text(
+                'Stand down',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
+            const SizedBox(height: 24),
             if (mission.stakes.isNotEmpty) ...[
-              const SizedBox(height: 16),
               const Label('The stakes'),
               Text(mission.stakes, style: text.bodyLarge),
+              const SizedBox(height: 20),
             ],
             if (mission.intel.isNotEmpty) ...[
-              const SizedBox(height: 16),
               const Label('Intel'),
               Text(
                 mission.intel,
                 key: const Key('intel'),
                 style: text.bodyLarge,
               ),
+              const SizedBox(height: 20),
             ],
-            const SizedBox(height: 20),
             Label('When ${pack.name} rings'),
             for (final checkIn in mission.checkIns)
               _ScheduleRow(
@@ -161,27 +208,6 @@ class _MissionScreenState extends State<MissionScreen> {
             ],
             const SizedBox(height: 20),
             EarpieceCard(controller: _c),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('call'),
-              onPressed: _call,
-              icon: const Icon(Icons.call),
-              label: Text(
-                closing ? 'Debrief with ${pack.name}' : 'Call ${pack.name}',
-              ),
-            ),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              key: const Key('complete'),
-              onPressed: () => _call(knownSuccess: true),
-              icon: const Icon(Icons.check_circle),
-              label: const Text('Mission complete'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: _standDown,
-              child: const Text('Stand down'),
-            ),
           ],
         ),
       ),
@@ -211,16 +237,20 @@ class _ScheduleRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            past ? Icons.check : Icons.notifications_active_outlined,
+            past ? Icons.check : Icons.call_outlined,
             size: 18,
-            color: colour,
+            color: colour ?? Spectrum.muted,
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 116,
             child: Text(
               ukWhen(at, now),
-              style: text.titleSmall?.copyWith(color: colour),
+              style: Spectrum.file.copyWith(
+                fontSize: 13,
+                letterSpacing: 0,
+                color: colour ?? Spectrum.brass,
+              ),
             ),
           ),
           Expanded(
