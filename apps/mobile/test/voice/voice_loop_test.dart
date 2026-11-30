@@ -94,8 +94,9 @@ void main() {
       );
       final session = MissionSession(
         api: worker.api,
+        handlerId: 'mum',
+        stage: 'check_in',
         mission: maya(),
-        rung: 'final_call',
       );
       final audio = FakeAudio();
       final ears = FakeEars();

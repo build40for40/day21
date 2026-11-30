@@ -53,7 +53,7 @@ class Handler {
     required this.lines,
   });
 
-  /// Matches a persona in the Worker's `src/prompts/personas.ts` and the
+  /// Matches a persona in the Worker's `src/prompts/themes/` and the
   /// voice the Worker's `/speech` route maps it to.
   final String id;
   final String name;

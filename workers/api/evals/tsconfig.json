@@ -1,0 +1,24 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "es2024",
+      "dom"
+    ]
+  },
+  "include": [
+    ".",
+    "../src/**/*.ts"
+  ],
+  "exclude": [
+    "../src/**/*.test.ts",
+    "../src/testing.ts",
+    "../src/index.ts",
+    "../src/limits.ts",
+    "../src/speech.ts",
+    "results"
+  ]
+}

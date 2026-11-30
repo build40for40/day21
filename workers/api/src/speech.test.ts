@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAX_SPEECH_CHARS, SPEECH_PER_IP_PER_MINUTE, handleSpeech, type SpeechEnv } from "./speech";
-import { HANDLER_IDS } from "./prompts/personas";
+import { HANDLER_IDS } from "./prompts/theme";
 import { newInstall } from "./testing";
 
 const FAKE_KEY = "fake-elevenlabs-key";

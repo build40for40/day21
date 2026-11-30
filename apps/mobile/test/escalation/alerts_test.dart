@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:day21/escalation/alerts.dart';
 import 'package:day21/handlers/handler.dart';
 import 'package:day21/handlers/handlers.dart';
-import 'package:day21/mission/ladder.dart';
 import 'package:day21/mission/uk_time.dart';
 
 import '../support/fixtures.dart';
@@ -11,57 +10,54 @@ void main() {
   setUpAll(initUkTime);
 
   final mission = maya();
-  final rungs = ladder(
-    now: briefedAt,
-    deadline: mission.dossier.deadline,
-    lastSafeMoment: mission.dossier.lastSafeMoment,
-  );
 
-  test('one alert per rung, in the handler\'s words', () {
-    final alerts = alertsFor(mission, mum, rungs);
-    expect(alerts, hasLength(rungs.length));
-    expect(alerts.first.title, 'Mum · SILVER KITE');
-    expect(alerts.first.payload.action, AlertAction.checkIn);
-    expect(alerts.first.channel.id, 'mum_check_in');
+  test('one alarm per check-in, then the closing call and the deadline', () {
+    final alerts = alertsFor(mission, mum, briefedAt);
     expect(
-      [for (final a in alerts) a.id],
-      [for (var i = 1; i <= rungs.length; i++) i],
+      [for (final a in alerts) (a.id, a.at, a.payload.encode())],
+      [
+        (1, DateTime.utc(2026, 11, 30, 13), 'call:m1:check_in:0'),
+        (2, DateTime.utc(2026, 11, 30, 15, 20), 'call:m1:check_in:1'),
+        (100, DateTime.utc(2026, 11, 30, 15, 58), 'call:m1:final'),
+        (101, DateTime.utc(2026, 11, 30, 16), 'call:m1:final'),
+      ],
     );
+    expect(alerts.first.title, 'Mum · SILVER KITE');
+    expect(alerts.first.body, 'Mum. Is the car back, Agent?');
+    expect(alerts.first.channel.id, 'mum_check_in_call');
+    expect(alerts[2].channel.id, 'mum_final_call');
     for (final alert in alerts) {
+      expect(alert.body, isNotEmpty);
       expect(alert.body, isNot(contains('{')), reason: 'placeholders filled');
     }
   });
 
-  test('no nudge repeats inside a mission while the pool lasts', () {
-    final nudges = [
-      for (final a in alertsFor(mission, mum, rungs))
-        if (a.channel.rung == LineRung.nudge) a.body,
-    ];
-    expect(nudges.length, greaterThanOrEqualTo(3));
-    final pool = mum.lines[LineRung.nudge].length;
-    final fresh = nudges.take(pool).toList();
-    expect(fresh.toSet(), hasLength(fresh.length));
+  test('a check-in with no line of its own borrows one from the handler', () {
+    final alert = alertsFor(mission, mum, briefedAt)[1];
+    expect([
+      for (final line in mum.lines[LineRung.checkIn])
+        fillLine(
+          line,
+          codename: 'SILVER KITE',
+          objective: 'Pick up Maya from Little Acorns',
+          time: '16:00',
+        ),
+    ], contains(alert.body));
+  });
+
+  test('alarms that have already gone are left out', () {
+    final later = alertsFor(mission, mum, DateTime.utc(2026, 11, 30, 15, 59));
+    expect([for (final a in later) a.id], [101]);
+    expect(alertsFor(mission, mum, DateTime.utc(2026, 11, 30, 16)), isEmpty);
   });
 
   test('rescheduling the same mission picks the same lines', () {
-    final first = [for (final a in alertsFor(mission, mum, rungs)) a.body];
-    final again = [for (final a in alertsFor(mission, mum, rungs)) a.body];
+    final first = [for (final a in alertsFor(mission, mum, briefedAt)) a.body];
+    final again = [for (final a in alertsFor(mission, mum, briefedAt)) a.body];
     expect(again, first);
   });
 
-  test('the final call takes over the screen and opens the call', () {
-    final finals = alertsFor(
-      mission,
-      mum,
-      rungs,
-    ).where((a) => a.fullScreen).toList();
-    expect(finals, isNotEmpty);
-    expect(finals.first.at, mission.dossier.lastSafeMoment);
-    expect(finals.first.payload.encode(), 'call:m1:final_call');
-    expect(finals.first.channel.id, 'mum_final_call');
-  });
-
-  test('one channel per handler per rung, voiced once audio is bundled', () {
+  test('one channel per handler per kind of call', () {
     final channels = channelsFor(handlers);
     expect(channels, hasLength(handlers.length * notifiedRungs.length));
     expect(channels.map((c) => c.id).toSet(), hasLength(channels.length));
@@ -70,22 +66,15 @@ void main() {
   });
 
   test('payloads round trip, and strangers are ignored', () {
-    final payload = AlertPayload.parse('call:m1:call_back');
-    expect(payload?.action, AlertAction.call);
+    final payload = AlertPayload.parse('call:m1:check_in:2');
     expect(payload?.missionId, 'm1');
-    expect(payload?.rung, 'call_back');
-    expect(AlertPayload.parse('checkIn:m1')?.action, AlertAction.checkIn);
-    expect(AlertPayload.parse('checkIn:m1')?.encode(), 'checkIn:m1');
+    expect(payload?.stage, 'check_in');
+    expect(payload?.checkIn, 2);
+    expect(payload?.encode(), 'call:m1:check_in:2');
+    expect(AlertPayload.parse('call:m1:final')?.stage, 'final');
+    expect(AlertPayload.parse('call:m1:final_call'), isNull);
     expect(AlertPayload.parse('something else'), isNull);
     expect(AlertPayload.parse(null), isNull);
-  });
-
-  test('the call back rings as a call', () {
-    final alert = callBackAlert(mission, mum, briefedAt);
-    expect(alert.id, callBackAlertId);
-    expect(alert.fullScreen, isTrue);
-    expect(alert.payload.rung, 'call_back');
-    expect(alert.channel.id, 'mum_call_back');
   });
 
   group('every line', () {
@@ -153,24 +142,4 @@ void main() {
     expect(firstRound.toSet(), pool.toSet());
     expect(picker.next(LineRung.nudge), firstRound.first);
   });
-
-  test(
-    'fills the stakes into the final call, with a fallback for old missions',
-    () {
-      expect(
-        fillLine(
-          'Final window, Agent. {stakes}. {objective}. Now.',
-          codename: 'SILVER KITE',
-          objective: 'Pick up Maya',
-          time: '15:30',
-          stakes: 'Maya waits alone at the gate.',
-        ),
-        'Final window, Agent. Maya waits alone at the gate. Pick up Maya. Now.',
-      );
-      expect(
-        fillLine('{stakes}.', codename: '', objective: '', time: ''),
-        'This one matters.',
-      );
-    },
-  );
 }

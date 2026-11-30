@@ -6,13 +6,15 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm wrangler dev",
+    "evals": "vitest run --config evals/vitest.config.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p evals",
     "types": "wrangler types --env-interface Env",
     "wrangler": "env -u CLOUDFLARE_API_KEY -u CLOUDFLARE_EMAIL wrangler --profile 40for40"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.6.0",
+    "@types/node": "^24.19.4",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0",
     "wrangler": "^4.158.0"

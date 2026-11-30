@@ -25,13 +25,13 @@ void main() {
     final reloaded = MissionStore(file);
     await reloaded.load();
     expect(reloaded.handlerId, 'mum');
-    expect(reloaded.current?.dossier.codename, 'SILVER KITE');
+    expect(reloaded.current?.title, 'SILVER KITE');
 
     await reloaded.close(
-      maya().copyWith(status: MissionStatus.complete, endedAt: briefedAt),
+      maya().copyWith(status: MissionStatus.success, endedAt: briefedAt),
     );
     expect(reloaded.current, isNull);
-    expect(reloaded.history.single.status, MissionStatus.complete);
+    expect(reloaded.history.single.status, MissionStatus.success);
   });
 
   test('only one mission is open at a time', () async {
@@ -39,6 +39,20 @@ void main() {
     await store.load();
     await store.open(maya());
     await expectLater(store.open(maya()), throwsStateError);
+  });
+
+  test('drops a mission an older build saved in another shape', () async {
+    final store = MissionStore(
+      MemoryJsonFile(
+        '{"install_id":"abc","handler":"wren","current":{"id":"old","dossier":{}},'
+        '"history":[{"id":"old","dossier":{}}],"clock_skew_ms":60000}',
+      ),
+    );
+    await store.load();
+    expect(store.current, isNull);
+    expect(store.history, isEmpty);
+    expect(store.handlerId, 'wren');
+    expect(store.clockSkew, const Duration(minutes: 1));
   });
 
   test('starts fresh from a broken file', () async {

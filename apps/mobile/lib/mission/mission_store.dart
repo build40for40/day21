@@ -62,6 +62,9 @@ class MissionStore {
 
   late String installId;
   String? handlerId;
+
+  /// How far the test panel has moved the app's clock ahead of the phone's.
+  Duration clockSkew = Duration.zero;
   Mission? current;
   List<Mission> history = [];
 
@@ -75,11 +78,10 @@ class MissionStore {
     }
     installId = json['install_id'] as String? ?? _newInstallId();
     handlerId = json['handler'] as String?;
-    final open = json['current'];
-    current = open is Map<String, Object?> ? Mission.fromJson(open) : null;
+    clockSkew = Duration(milliseconds: json['clock_skew_ms'] as int? ?? 0);
+    current = _mission(json['current']);
     history = [
-      for (final item in json['history'] as List? ?? const [])
-        Mission.fromJson(item as Map<String, Object?>),
+      for (final item in json['history'] as List? ?? const []) ?_mission(item),
     ];
     if (json['install_id'] == null) await save();
   }
@@ -88,10 +90,16 @@ class MissionStore {
     jsonEncode({
       'install_id': installId,
       'handler': handlerId,
+      'clock_skew_ms': clockSkew.inMilliseconds,
       'current': current?.toJson(),
       'history': [for (final m in history) m.toJson()],
     }),
   );
+
+  Future<void> setClockSkew(Duration skew) async {
+    clockSkew = skew;
+    await save();
+  }
 
   Future<void> chooseHandler(String id) async {
     handlerId = id;
@@ -118,6 +126,17 @@ class MissionStore {
     current = null;
     history = [mission, ...history].take(historyLimit).toList();
     await save();
+  }
+
+  /// A saved mission, or null for one an older build wrote in a shape this
+  /// one can't read.
+  static Mission? _mission(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    try {
+      return Mission.fromJson(json);
+    } on Object {
+      return null;
+    }
   }
 
   String _newInstallId() {
