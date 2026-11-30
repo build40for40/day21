@@ -1,14 +1,12 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
-import '../handlers/handler.dart';
 import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import 'theme.dart';
 
-/// The mission report: codename, time taken and one line from the handler.
+/// The mission report: title, how it ended, time taken and one line from
+/// the handler.
 class DebriefScreen extends StatelessWidget {
   const DebriefScreen({super.key, required this.mission, required this.onDone});
 
@@ -20,7 +18,7 @@ class DebriefScreen extends StatelessWidget {
     final pack = handlerById(mission.handlerId);
     final text = Theme.of(context).textTheme;
     final taken = mission.timeTaken;
-    final photo = mission.photoPath;
+    final success = mission.status == MissionStatus.success;
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -29,14 +27,18 @@ class DebriefScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const Label('Mission report'),
             Text(
-              mission.dossier.codename,
+              mission.title,
               style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            Text('Status: accomplished', style: text.titleMedium),
+            Text(
+              success ? 'Status: accomplished' : 'Status: not completed',
+              key: const Key('debrief-status'),
+              style: text.titleMedium,
+            ),
             const SizedBox(height: 24),
-            const Label('Objective'),
-            Text(mission.dossier.objective, style: text.titleLarge),
+            const Label('Mission'),
+            Text(mission.goal, style: text.titleLarge),
             const SizedBox(height: 16),
             const Label('Time taken'),
             Text(
@@ -45,7 +47,7 @@ class DebriefScreen extends StatelessWidget {
             ),
             if (mission.endedAt != null)
               Text(
-                'Done at ${ukClockWithLocal(mission.endedAt!)}',
+                '${success ? 'Done' : 'Closed'} at ${ukClockWithLocal(mission.endedAt!)}',
                 style: text.bodyMedium,
               ),
             const SizedBox(height: 24),
@@ -58,7 +60,7 @@ class DebriefScreen extends StatelessWidget {
                   children: [
                     Label('From ${pack.name}'),
                     Text(
-                      '"${mission.debriefLine ?? LinePicker(pack.lines, mission.id).next(LineRung.debrief)}"',
+                      '"${mission.debriefLine ?? ''}"',
                       style: text.titleMedium?.copyWith(
                         fontStyle: FontStyle.italic,
                       ),
@@ -67,14 +69,6 @@ class DebriefScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (photo != null && File(photo).existsSync()) ...[
-              const SizedBox(height: 16),
-              const Label('Proof'),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.file(File(photo), height: 240, fit: BoxFit.cover),
-              ),
-            ],
             const SizedBox(height: 32),
             FilledButton(
               onPressed: onDone,

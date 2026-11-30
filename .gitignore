@@ -36,3 +36,6 @@ coverage/
 apps/mobile/android/key.properties
 *.jks
 *.keystore
+
+# eval transcripts
+workers/api/evals/results/

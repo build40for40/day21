@@ -6,8 +6,10 @@ import { resolveStack } from "./stacks.ts";
 
 const AGENT_NAME = process.env.LIVEKIT_AGENT_NAME || "day21-voice";
 
-/** The phone watches the agent's attributes for this to file the mission. */
-const MISSION_ATTRIBUTE = "day21.mission";
+/** The phone answers this RPC with what the stage's tool call came to: see `POST /calls/tool` on the Worker. */
+const TOOL_RPC = "day21.tool";
+/** The phone answers with this code when the tool's input needs fixing. */
+const TOOL_INVALID = 2422;
 
 function log(event: string, fields: Record<string, unknown>): void {
   console.log(JSON.stringify({ event: `day21.${event}`, ...fields }));
@@ -18,22 +20,41 @@ export default defineAgent({
     const startedAt = Date.now();
     const call = parseCallBrief(ctx.job.metadata);
     const { id: stackId, stack, fellBack } = resolveStack(call.stack, process.env);
-    const base = { room: ctx.job.room?.name, stack: stackId, kind: stack.kind, rung: call.rung };
+    const base = { room: ctx.job.room?.name, stack: stackId, kind: stack.kind, stage: call.stage };
     if (fellBack) log("unknown_stack", { ...base, asked: call.stack });
     log("call_started", { ...base, models: stack.describe(process.env) });
 
     const latency = new Latency();
     const session = new voice.AgentSession(stack.build(process.env, call));
 
+    let caller: Awaited<ReturnType<JobContext["waitForParticipant"]>> | undefined;
     const agent = new voice.Agent({
       instructions: call.instructions,
       tools: {
-        [call.completionTool.name]: llm.tool({
-          description: call.completionTool.description,
-          execute: async () => {
-            await ctx.room.localParticipant?.setAttributes({ [MISSION_ATTRIBUTE]: "accomplished" });
-            log("tool", { ...base, name: call.completionTool.name });
-            return "Filed. The call can end.";
+        [call.tool.name]: llm.tool({
+          description: call.tool.description,
+          parameters: call.tool.inputSchema,
+          execute: async (input: Record<string, unknown>, { ctx: run }) => {
+            run.disallowInterruptions();
+            try {
+              await ctx.room.localParticipant!.performRpc({
+                destinationIdentity: caller!.identity,
+                method: TOOL_RPC,
+                payload: JSON.stringify({ name: call.tool.name, input }),
+              });
+            } catch (e) {
+              const code = (e as { code?: number }).code;
+              log("tool_refused", { ...base, name: call.tool.name, code });
+              if (code === TOOL_INVALID) throw new llm.ToolError(`${(e as Error).message} Fix the input and call ${call.tool.name} again.`);
+              throw new llm.ToolError("The app couldn't take that just now. Tell them there's a fault on the line and ask them to say it once more.");
+            }
+            log("tool", { ...base, name: call.tool.name });
+            // Capture's read-back is what they hear: a pipeline says it word for
+            // word, and a realtime model is handed it to say.
+            const readBack = typeof input.read_back === "string" ? input.read_back.trim() : "";
+            if (readBack && stack.kind === "realtime") return `Filed. Now say this to them, word for word, and nothing else: ${readBack}`;
+            if (readBack) session.say(readBack, { allowInterruptions: false });
+            throw new voice.StopResponse();
           },
         }),
       },
@@ -98,8 +119,8 @@ export default defineAgent({
       await session.interrupt();
       return "ok";
     });
-    await ctx.waitForParticipant();
-    session.generateReply({ instructions: call.opening });
+    caller = await ctx.waitForParticipant();
+    session.generateReply({ userInput: call.opening });
   },
 });
 

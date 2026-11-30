@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../api/api_client.dart';
-import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 
 enum CallPhase {
@@ -17,7 +16,7 @@ enum CallPhase {
   /// Their turn.
   waiting,
 
-  /// The handler filed the mission as done.
+  /// The handler ended the call with its tool: see [CallState.result].
   complete,
 
   /// The last turn failed. They can try again.
@@ -29,6 +28,7 @@ class CallState {
     this.phase = CallPhase.ringing,
     this.lines = const [],
     this.reply = '',
+    this.result,
     this.error,
   });
 
@@ -39,6 +39,10 @@ class CallState {
 
   /// The handler's line as it streams in.
   final String reply;
+
+  /// How the call ended, once [phase] is [CallPhase.complete]: a
+  /// [TurnMission], [TurnEndCall] or [TurnClose].
+  final TurnEvent? result;
   final ApiException? error;
 
   bool get busy => phase == CallPhase.thinking || phase == CallPhase.replying;
@@ -55,26 +59,53 @@ class CallState {
     phase: phase ?? this.phase,
     lines: lines ?? this.lines,
     reply: reply ?? this.reply,
+    result: result,
     error: error,
   );
 }
 
 /// One live call with the handler, modelled on Sous's cooking session: what
-/// they say goes to the Worker with the mission and the call so far, and the
-/// handler's reply streams back for the voice loop to speak.
+/// they say goes to the Worker with the stage, the mission and the call so
+/// far, and the handler's reply streams back for the voice loop to speak.
+/// The call ends when the handler uses its stage's tool.
 class MissionSession {
   MissionSession({
     required this._api,
-    required this.mission,
-    required this.rung,
+    required this.handlerId,
+    required this.stage,
+    this.mission,
+    this.recentTitles = const [],
+    this.firstCall = false,
+    this.userCalled = false,
+    this.purpose = '',
+    this.knownSuccess = false,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
   final ApiClient _api;
-  final Mission mission;
+  final String handlerId;
 
-  /// Why the handler is calling: `brief`, `final_call`, `call_back` and so on.
-  final String rung;
+  /// `capture`, `check_in` or `final`. A check-in that ends with the
+  /// mission done moves on to `final` through [closeOut].
+  String stage;
+
+  /// The open mission. Null while it's being captured.
+  final Mission? mission;
+
+  /// Capture: titles of their last few missions, so this one is fresh.
+  final List<String> recentTitles;
+
+  /// Capture: they have never briefed a mission before.
+  final bool firstCall;
+
+  /// They rang the handler, rather than answering a booked call.
+  final bool userCalled;
+
+  /// Why the handler booked this check-in.
+  final String purpose;
+
+  /// Final: they've already said it's done.
+  bool knownSuccess;
   final DateTime Function() _clock;
 
   final _states = StreamController<CallState>.broadcast();
@@ -94,6 +125,15 @@ class MissionSession {
     final words = text.trim();
     if (words.isEmpty || !_state.canSpeak) return;
     await _run(words);
+  }
+
+  /// The check-in heard it's done: the same call carries on as the final
+  /// stage, where the handler gives the closing script.
+  Future<void> closeOut() async {
+    if (_state.busy) return;
+    stage = 'final';
+    knownSuccess = true;
+    await _run(null);
   }
 
   /// They've gone quiet: the handler checks they're still there.
@@ -125,7 +165,7 @@ class MissionSession {
     _emit(CallState(phase: CallPhase.thinking, lines: lines));
     _settle();
     final done = _pending = Completer<void>();
-    var complete = false;
+    TurnEvent? result;
     var reply = '';
 
     void finish(CallState next) {
@@ -137,9 +177,14 @@ class MissionSession {
 
     _turn = _api
         .turn(
-          handlerId: handlerById(mission.handlerId).id,
-          rung: rung,
+          handlerId: handlerId,
+          stage: stage,
           mission: mission,
+          recentTitles: recentTitles,
+          firstCall: firstCall,
+          userCalled: userCalled,
+          purpose: purpose,
+          knownSuccess: knownSuccess,
           lines: lines,
           now: _clock(),
           silent: silent,
@@ -151,8 +196,8 @@ class MissionSession {
               case TurnText(:final delta):
                 reply += delta;
                 _emit(_state.copyWith(phase: CallPhase.replying, reply: reply));
-              case TurnComplete():
-                complete = true;
+              case TurnMission() || TurnEndCall() || TurnClose():
+                result = event;
               case TurnDone():
                 break;
             }
@@ -172,9 +217,10 @@ class MissionSession {
             final said = reply.trim();
             finish(
               CallState(
-                phase: complete ? CallPhase.complete : CallPhase.waiting,
+                phase: result != null ? CallPhase.complete : CallPhase.waiting,
                 lines: [...lines, if (said.isNotEmpty) CallLine.handler(said)],
                 reply: said,
+                result: result,
               ),
             );
           },

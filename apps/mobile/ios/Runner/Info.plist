@@ -26,16 +26,6 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Your handler listens on mission calls so you can talk back. What you say is turned into text on your phone.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Snap a proof photo for your mission report. It stays on your phone.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Pick a proof photo for your mission report. It stays on your phone.</string>
-	<key>NSCalendarsUsageDescription</key>
-	<string>Puts the slot you picked for your mission in your calendar.</string>
-	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>Puts the slot you picked for your mission in your calendar.</string>
-	<key>NSContactsUsageDescription</key>
-	<string>The calendar screen can suggest places from your contacts.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

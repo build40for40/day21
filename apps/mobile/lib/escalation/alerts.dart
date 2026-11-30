@@ -1,43 +1,34 @@
 import '../handlers/handler.dart';
-import '../mission/ladder.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 
-enum AlertAction {
-  /// Opens the mission screen with the slot picker.
-  checkIn,
-
-  /// Opens the mission screen.
-  mission,
-
-  /// Opens the full screen call.
-  call,
-}
-
-/// What a tapped notification asks the app to do.
+/// What a tapped notification asks the app to do: open a call on
+/// [missionId] at [stage].
 class AlertPayload {
-  const AlertPayload(this.action, this.missionId, {this.rung});
+  const AlertPayload(this.missionId, this.stage, {this.checkIn});
 
-  /// Reads `call:<mission id>:<rung>` and friends. Null if it isn't ours.
+  /// Reads `call:<mission id>:<stage>:<check-in index>`. Null if it isn't
+  /// ours.
   static AlertPayload? parse(String? payload) {
     final parts = payload?.split(':');
-    if (parts == null || parts.length < 2) return null;
-    final action = AlertAction.values.where((a) => a.name == parts[0]);
-    if (action.isEmpty) return null;
+    if (parts == null || parts.length < 3 || parts[0] != 'call') return null;
+    if (parts[2] != 'check_in' && parts[2] != 'final') return null;
     return AlertPayload(
-      action.first,
       parts[1],
-      rung: parts.length > 2 ? parts[2] : null,
+      parts[2],
+      checkIn: parts.length > 3 ? int.tryParse(parts[3]) : null,
     );
   }
 
-  final AlertAction action;
   final String missionId;
 
-  /// For calls: `final_call` or `call_back`.
-  final String? rung;
+  /// `check_in` or `final`.
+  final String stage;
 
-  String encode() => [action.name, missionId, ?rung].join(':');
+  /// Which of the mission's check-ins rang, for its purpose.
+  final int? checkIn;
+
+  String encode() => ['call', missionId, stage, ?checkIn].join(':');
 }
 
 /// One Android notification channel per handler per rung. Android fixes a
@@ -53,9 +44,12 @@ class AlertChannel {
   /// `mum_final_call`: names the channel and its sound file.
   String get baseId => '${handler.id}_${_snake(rung.name)}';
 
-  /// A channel's sound can't change once created, so a channel that gains
-  /// its voice gets a new id.
-  String get id => sound == null ? baseId : '${baseId}_voice';
+  /// A channel's sound and importance can't change once created, so a
+  /// channel that gains its voice gets a new id, and so did the check-ins
+  /// when they became calls.
+  String get id =>
+      '$baseId${rung == LineRung.checkIn ? '_call' : ''}'
+      '${sound == null ? '' : '_voice'}';
 
   String get name => '${handler.name}: ${_label[rung]}';
 
@@ -64,9 +58,6 @@ class AlertChannel {
   /// The raw resource the channel plays, named like its id. Null until the
   /// audio is bundled, so channels use the default sound for now.
   String? get sound => bundledSounds.contains(baseId) ? baseId : null;
-
-  /// The final call and call backs take over the screen like a phone call.
-  bool get isCall => rung == LineRung.finalCall || rung == LineRung.callBack;
 }
 
 /// Channel base ids whose voice audio is bundled in `android/app/src/main/res/raw`.
@@ -74,13 +65,7 @@ class AlertChannel {
 const bundledSounds = <String>{};
 
 /// The rungs that become notifications, each with its own channel.
-const notifiedRungs = [
-  LineRung.checkIn,
-  LineRung.slot,
-  LineRung.nudge,
-  LineRung.finalCall,
-  LineRung.callBack,
-];
+const notifiedRungs = [LineRung.checkIn, LineRung.finalCall];
 
 /// Every channel the app can post to, for creating them up front.
 List<AlertChannel> channelsFor(Iterable<Handler> handlers) => [
@@ -99,10 +84,10 @@ const _label = {
 };
 
 const _about = {
-  LineRung.checkIn: 'asking when you can slot the mission in',
+  LineRung.checkIn: 'ringing to check in on the mission',
   LineRung.slot: 'at the time you picked',
   LineRung.nudge: 'nudging as the last safe moment gets close',
-  LineRung.finalCall: 'calling in the final window',
+  LineRung.finalCall: 'ringing to close the mission out',
   LineRung.callBack: 'ringing back after a dropped call',
   LineRung.debrief: 'filing the report',
   LineRung.standDown: 'standing down',
@@ -122,7 +107,8 @@ class PlannedAlert {
     required this.channel,
   });
 
-  /// Notification ids 1 to 99 belong to the ladder, 100 to the call back.
+  /// Check-ins take ids from 1, the closing calls [finalAlertId] and the
+  /// one after it.
   final int id;
   final DateTime at;
   final String title;
@@ -130,76 +116,59 @@ class PlannedAlert {
   final AlertPayload payload;
   final AlertChannel channel;
 
-  /// The final call and call backs take over the screen.
-  bool get fullScreen => channel.isCall;
-
   @override
   String toString() => 'PlannedAlert($id, $at, ${channel.id}: $body)';
 }
 
-const callBackAlertId = 100;
+const finalAlertId = 100;
 
-/// The notifications for [rungs], in [handler]'s words. No line repeats
-/// inside one mission while its pool lasts.
-List<PlannedAlert> alertsFor(
-  Mission mission,
-  Handler handler,
-  List<Rung> rungs,
-) {
+/// Every alarm still to come for [mission] after [now]: the check-ins the
+/// handler booked, in its own words, then the closing call two minutes
+/// before the deadline and once more when the deadline lands.
+List<PlannedAlert> alertsFor(Mission mission, Handler handler, DateTime now) {
+  final title = '${handler.name} · ${mission.title}';
   final picker = LinePicker(handler.lines, mission.id);
   final alerts = <PlannedAlert>[];
-  for (final (i, rung) in rungs.indexed) {
-    final line = lineRungFor(rung);
+  for (final (i, checkIn) in mission.checkIns.indexed) {
+    if (!checkIn.at.isAfter(now) || !checkIn.at.isBefore(mission.finalCallAt)) {
+      continue;
+    }
     alerts.add(
       PlannedAlert(
         id: i + 1,
-        at: rung.at,
-        title: '${handler.name} · ${mission.dossier.codename}',
-        body: _fill(picker.next(line), mission),
-        channel: AlertChannel(handler, line),
-        payload: AlertPayload(
-          switch (rung.kind) {
-            RungKind.checkIn => AlertAction.checkIn,
-            RungKind.nudge => AlertAction.mission,
-            RungKind.finalCall => AlertAction.call,
-          },
-          mission.id,
-          rung: rung.kind == RungKind.finalCall ? 'final_call' : null,
-        ),
+        at: checkIn.at,
+        title: title,
+        body: checkIn.line.isEmpty
+            ? _fill(picker.next(LineRung.checkIn), mission)
+            : checkIn.line,
+        channel: AlertChannel(handler, LineRung.checkIn),
+        payload: AlertPayload(mission.id, 'check_in', checkIn: i),
+      ),
+    );
+  }
+  final closing = [mission.finalCallAt, mission.deadline];
+  for (final (i, at) in closing.indexed) {
+    if (!at.isAfter(now)) continue;
+    alerts.add(
+      PlannedAlert(
+        id: finalAlertId + i,
+        at: at,
+        title: title,
+        body: i == 0
+            ? _fill(picker.next(LineRung.finalCall), mission)
+            : "Time's up on ${mission.title}. Pick up for the debrief.",
+        channel: AlertChannel(handler, LineRung.finalCall),
+        payload: AlertPayload(mission.id, 'final'),
       ),
     );
   }
   return alerts;
 }
 
-/// Which pool a ladder rung draws its line from.
-LineRung lineRungFor(Rung rung) => switch (rung.kind) {
-  RungKind.checkIn => LineRung.checkIn,
-  RungKind.nudge when rung.isSlot => LineRung.slot,
-  RungKind.nudge => LineRung.nudge,
-  RungKind.finalCall => LineRung.finalCall,
-};
-
-/// The call back after they hang up before it's done.
-PlannedAlert callBackAlert(Mission mission, Handler handler, DateTime at) {
-  final picker = LinePicker(
-    handler.lines,
-    '${mission.id}:${at.millisecondsSinceEpoch}',
-  );
-  return PlannedAlert(
-    id: callBackAlertId,
-    at: at,
-    title: '${handler.name} · ${mission.dossier.codename}',
-    body: _fill(picker.next(LineRung.callBack), mission),
-    channel: AlertChannel(handler, LineRung.callBack),
-    payload: AlertPayload(AlertAction.call, mission.id, rung: 'call_back'),
-  );
-}
-
 String _fill(String line, Mission mission) => fillLine(
   line,
-  codename: mission.dossier.codename,
-  objective: mission.dossier.objective,
-  time: ukClock(mission.dossier.lastSafeMoment),
-  stakes: mission.dossier.stakes,
+  codename: mission.title,
+  objective: mission.goal,
+  time: ukClock(mission.deadline),
+  stakes: mission.stakes,
 );

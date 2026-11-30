@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:day21/escalation/alerts.dart';
 import 'package:day21/escalation/escalation.dart';
 import 'package:day21/handlers/handler.dart';
-import 'package:day21/mission/ladder.dart';
 import 'package:day21/mission/mission.dart';
 import 'package:day21/mission/mission_store.dart';
 import 'package:day21/services.dart';
@@ -13,7 +12,10 @@ import 'fake_api.dart';
 /// Records what would have been scheduled instead of touching the phone.
 class FakeEscalation implements Escalation {
   final scheduled = <PlannedAlert>[];
-  final calendar = <DateTime>[];
+  final fired = <PlannedAlert>[];
+
+  /// How far ahead of the phone's clock the last schedule was made.
+  var skew = Duration.zero;
   var permissionsAsked = 0;
   var dndAsked = 0;
   var ready = const AlertReadiness();
@@ -32,34 +34,16 @@ class FakeEscalation implements Escalation {
   Future<void> requestDndAccess() async => dndAsked++;
 
   @override
-  Future<void> schedule(Mission mission, Handler pack, {DateTime? now}) async {
-    scheduled
-      ..clear()
-      ..addAll(
-        alertsFor(
-          mission,
-          pack,
-          ladder(
-            now: now ?? DateTime.now(),
-            deadline: mission.dossier.deadline,
-            lastSafeMoment: mission.dossier.lastSafeMoment,
-            committedSlot: mission.committedSlot,
-          ),
-        ),
-      );
-  }
-
-  @override
-  Future<void> scheduleCallBack(
+  Future<void> schedule(
     Mission mission,
     Handler pack, {
-    DateTime? now,
+    required DateTime now,
+    Duration skew = Duration.zero,
   }) async {
-    final at = callBackAt(
-      now: now ?? DateTime.now(),
-      deadline: mission.dossier.deadline,
-    );
-    if (at != null) scheduled.add(callBackAlert(mission, pack, at));
+    this.skew = skew;
+    scheduled
+      ..clear()
+      ..addAll(alertsFor(mission, pack, now));
   }
 
   @override
@@ -69,21 +53,16 @@ class FakeEscalation implements Escalation {
   }
 
   @override
-  Future<bool> addSlotToCalendar(Mission mission, DateTime slot) async {
-    calendar.add(slot);
-    return true;
-  }
+  Future<void> fireNow(PlannedAlert alert) async => fired.add(alert);
+
+  @override
+  Future<int> pendingCount() async => scheduled.length;
 
   @override
   Stream<AlertPayload> get taps => _taps.stream;
 
   @override
   Future<AlertPayload?> launchTap() async => null;
-}
-
-class FakePhotos implements PhotoTaker {
-  @override
-  Future<String?> take() async => '/fake/proof.jpg';
 }
 
 /// A controller with fakes everywhere, its clock at [now].
@@ -101,9 +80,8 @@ Future<MissionController> fakeController({
   return MissionController(
     Services(
       store: store,
-      api: (worker ?? FakeWorker(dossier: fakeDossierJson)).api,
+      api: (worker ?? FakeWorker()).api,
       escalation: escalation ?? FakeEscalation(),
-      photos: FakePhotos(),
       clock: clock ?? () => fixed,
     ),
   );

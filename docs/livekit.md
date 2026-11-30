@@ -14,11 +14,11 @@ The mission call can run two ways. The original is still the default, and the Li
 
 There was never an ElevenLabs conversational SDK in the app. The call was a loop we built ourselves, so that's what the first adapter wraps:
 
-- `MissionSession` holds the transcript and streams each handler turn from the Worker.
+- `MissionSession` holds the transcript and streams each handler turn from the Worker for a stage: `capture`, `check_in` or `final`.
 - `VoiceLoop` opens the mic, feeds Moonshine, splits the streaming reply into sentences, has each one synthesised and plays them in order. Interrupting is by stop word ("hold on", "wait"), because the mic mostly hears the handler while it talks.
-- The system prompt is built on the Worker for every turn: `CALL_RULES`, the persona, the rung and the dossier (`missionBriefing`). The one tool is `mission_accomplished`. History is the list of lines the phone sends back each turn.
+- The system prompt is built on the Worker for every turn in layers: `CORE`, the cast, the stage brief and the live facts. Each stage has one tool (`file_mission`, `end_call`, `close_mission`), and a call ends when the handler uses it. History is the list of lines the phone sends back each turn.
 
-All of the prompt, persona and dossier logic is reused as it is. Only the transport and the models are new.
+All of the prompt layers, the stage tools and the checks on what the handler files are reused as they are. Only the transport and the models are new.
 
 ## How a LiveKit call works
 
@@ -29,10 +29,14 @@ phone ── POST /day21/api/v1/calls ──▶ Worker ── CreateDispatch(roo
 phone ◀══════════════ WebRTC audio, transcripts, agent state ══════════════▶ agents/voice (the handler)
 ```
 
-1. The phone posts the handler, the rung and the dossier to `POST /calls`, the same fields as a turn.
-2. The Worker builds the full briefing (the same prompt a turn gets), makes a fresh room name, asks LiveKit to send the agent into it with the briefing as dispatch metadata, and returns a token for that room only. The token lasts ten minutes and can join, speak and listen, nothing else.
-3. The phone joins with `livekit_client`. The agent joins, reads the briefing, picks its models and speaks first.
-4. When the handler calls `mission_accomplished`, the agent sets the attribute `day21.mission=accomplished` on itself. The phone sees it and files the debrief.
+1. The phone posts the stage and the open mission to `POST /calls`, the same fields as a turn without the transcript.
+2. The Worker builds the full briefing (the same layers a turn gets), makes a fresh room name, asks LiveKit to send the agent into it with the briefing and the stage's tool as dispatch metadata, and returns a token for that room only. The token lasts ten minutes and can join, speak and listen, nothing else.
+3. The phone joins with `livekit_client`. The agent joins, reads the briefing, picks its models and speaks first once the phone is in the room.
+4. When the handler uses the stage's tool, the agent sends the raw input to the phone over the `day21.tool` RPC. The phone posts it to `POST /calls/tool`, which applies the same checks and clock sums a turn does and returns the same event (`mission`, `end_call` or `close`). The call screen acts on it exactly as it does on the original call. If the Worker refuses the input, the refusal goes back to the handler to fix and try again.
+5. A capture call ends with the tool's `read_back`. A pipeline stack says it word for word, and a realtime model is handed it to say.
+6. A check-in that hears it's done carries on as the `final` stage, as on the original call. Over LiveKit that's a second room with the final briefing, so there's a short reconnect before the closing script.
+
+The phone asks the Worker, not the agent, because the phone holds the install id for the rate limits and the app's own clock, which the test panel can move.
 
 The LiveKit keys and every model key stay on the server. The phone only ever holds the room token.
 
@@ -67,7 +71,7 @@ Models inside a stack are env vars on the agent: `GEMINI_LIVE_MODEL`, `GEMINI_LI
 
 ## Setting it up
 
-Tried on 30 November 2026 against a real LiveKit Cloud project, with the Worker and the agent running on a laptop and a script standing in for the phone. All three stacks spoke first in character, took typed replies, stopped within half a second of an interrupt, and filed the mission through `mission_accomplished`. From a typed message to the handler starting to speak took about a second on each: `gemini-live` and `openai-realtime` through LiveKit Inference, and `claude-elevenlabs` with Claude Haiku. Real microphone audio and the Flutter app itself haven't been tried yet, so there are no end of speech or barge-in timings.
+Tried on 30 November 2026 against a real LiveKit Cloud project, with the Worker and the agent running on a laptop and a script standing in for the phone. `claude-elevenlabs` and `gemini-live` each ran a capture call (opener, questions, `file_mission` checked by the Worker, read-back spoken) and a check-in ending in `end_call`. `openai-realtime` was tried before the three stages landed and not since. An interrupt stopped the handler within half a second. From a typed message to the handler starting to speak took about a second on each: `gemini-live` and `openai-realtime` through LiveKit Inference, and `claude-elevenlabs` with Claude Haiku. Real microphone audio and the Flutter app itself haven't been tried yet, so there are no end of speech or barge-in timings.
 
 To turn it on:
 
@@ -99,7 +103,7 @@ day21.call_metrics {"provider":"livekit","seconds":94,"connect_ms":812,"first_au
 
 Read it with `flutter logs`. Run the same mission on the same phone and network with and without `DAY21_VOICE=livekit` to compare. One caveat: the original only knows they've stopped talking once Moonshine's endpointing fires, so its `response_ms` starts later than LiveKit's and flatters it a little.
 
-The agent logs the server's view as JSON lines, read with `lk agent logs`: `day21.call_started`, `day21.tool`, `day21.error`, and `day21.call_ended` with the stack, the minutes, `response_ms`, `interruption_ms`, model time to first token and TTS time to first byte as p50 and p95, plus the session's token and character usage. Cost per minute is that usage at each provider's price, divided by `minutes`, plus LiveKit's own agent and Inference minutes.
+The agent logs the server's view as JSON lines, read with `lk agent logs`: `day21.call_started`, `day21.tool`, `day21.tool_refused`, `day21.error`, and `day21.call_ended` with the stack, the minutes, `response_ms`, `interruption_ms`, model time to first token and TTS time to first byte as p50 and p95, plus the session's token and character usage. Cost per minute is that usage at each provider's price, divided by `minutes`, plus LiveKit's own agent and Inference minutes.
 
 ## Limits
 
@@ -111,5 +115,5 @@ The agent logs the server's view as JSON lines, read with `lk agent logs`: `day2
 - Mic permission refused: the call should drop to typing. That path is untested.
 - Bluetooth headsets, and moving between Wi-Fi and mobile data mid call.
 - The call with the screen locked and the app in the background. iOS has the audio background mode. Android has no foreground service for the mic yet, and the original call has the same gap.
-- Whether each realtime model reliably calls `mission_accomplished` after its celebration line. The "It's done" button files the mission after 12 seconds either way.
+- Whether each model uses its stage's tool as reliably as on the original call. The evals in `workers/api/evals` only cover the Worker's turns. Claude Haiku sometimes says a line before `file_mission` where the brief asks for the tool alone, which is harmless on a live call but worth comparing with Sonnet (`CLAUDE_MODEL`), the model the prompts were tuned on.
 - The iOS microphone prompt says speech is turned into text on the phone. That stops being true on a LiveKit call and needs new wording before this ships to anyone.

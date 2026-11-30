@@ -12,7 +12,7 @@ export function createClient(apiKey: string, timeout = 60_000): Anthropic {
 }
 
 /** Thinking off where the model allows it, for the fastest spoken reply. */
-export function thinkingFor(model: string): Anthropic.ThinkingConfigParam | undefined {
+export function noThinking(model: string): Anthropic.ThinkingConfigParam | undefined {
   if (model.startsWith("claude-sonnet-5-5")) return { type: "between_tools" };
   if (model.startsWith("claude-haiku-5-5")) return { type: "disabled" };
   return undefined;

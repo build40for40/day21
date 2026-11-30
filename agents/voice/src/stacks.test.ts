@@ -6,10 +6,10 @@ import { DEFAULT_STACK, STACKS, resolveStack, withQuickThinking } from "./stacks
 const call: CallBrief = {
   stack: "",
   handler: "mum",
-  rung: "final_call",
+  stage: "final",
   instructions: "You are Mum.",
   opening: "Speak first.",
-  completionTool: { name: "mission_accomplished", description: "Files the mission." },
+  tool: { name: "close_mission", description: "Closes the task.", inputSchema: { type: "object", properties: {} } },
   elevenlabsVoiceId: "fake-voice-id",
   maxMinutes: 45,
 };

@@ -1,3 +1,4 @@
+import 'package:day21/api/api_client.dart';
 import 'package:day21/voice/voice_service.dart';
 import 'package:day21/voice/worker_voice_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,26 +6,34 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/fake_api.dart';
 import '../support/fixtures.dart';
 
-WorkerVoiceService service(FakeWorker worker) => WorkerVoiceService(
-  api: worker.api,
-  mission: maya(),
-  rung: 'final_call',
-  clock: () => DateTime.utc(2026, 11, 30, 15, 31),
-);
+WorkerVoiceService service(FakeWorker worker, {String stage = 'check_in'}) =>
+    WorkerVoiceService(
+      api: worker.api,
+      setup: CallSetup(
+        handlerId: 'mum',
+        stage: stage,
+        mission: stage == 'capture' ? null : maya(),
+        purpose: 'Time to leave.',
+      ),
+      clock: () => DateTime.utc(2026, 11, 30, 15, 31),
+    );
 
 void main() {
   test(
     'without a voice it runs as text, and the handler speaks first',
     () async {
-      final call = service(
-        FakeWorker(turns: const [ScriptedTurn('Agent. Shoes on?')]),
+      final worker = FakeWorker(
+        turns: const [ScriptedTurn('Agent. Shoes on?')],
       );
+      final call = service(worker);
       final seen = <VoiceSnapshot>[];
       call.states.listen(seen.add);
       await call.connect();
       await pumpEventQueue();
 
       expect(call.provider, 'worker');
+      expect(call.stage, 'check_in');
+      expect(worker.requests.single['purpose'], 'Time to leave.');
       expect(call.state.connection, VoiceConnection.connected);
       expect(call.state.handsFree, isFalse);
       expect(call.state.canType, isTrue);
@@ -57,32 +66,50 @@ void main() {
     await call.dispose();
   });
 
+  test("the handler's tool ends the call with a result and an event", () async {
+    final call = service(
+      FakeWorker(turns: const [filedTurn]),
+      stage: 'capture',
+    );
+    final events = <VoiceEvent>[];
+    call.events.listen(events.add);
+    await call.connect();
+    await pumpEventQueue();
+    expect(call.state.result, isA<TurnMission>());
+    expect(events.whereType<ToolCalled>().single.name, 'file_mission');
+    await call.dispose();
+  });
+
   test(
-    'reporting it done files the mission and raises the tool event',
+    'a check-in that hears it is done carries on as the final stage',
     () async {
       final call = service(
         FakeWorker(
-          turns: const [
-            ScriptedTurn('Shoes on?'),
-            ScriptedTurn('Outstanding, Agent.', complete: true),
+          turns: [
+            const ScriptedTurn('Shoes on?'),
+            ScriptedTurn('Noted.', event: endCallEvent('done')),
+            const ScriptedTurn(
+              'Outstanding, Agent.',
+              event: {
+                'type': 'close',
+                'outcome': 'success',
+                'debrief': 'Early.',
+              },
+            ),
           ],
         ),
       );
-      final events = <VoiceEvent>[];
-      call.events.listen(events.add);
       await call.connect();
       expect(await call.reportDone(), isTrue);
-      await pumpEventQueue();
-      expect(call.state.complete, isTrue);
-      expect(
-        events.whereType<ToolCalled>().single.name,
-        'mission_accomplished',
-      );
+      expect((call.state.result as TurnEndCall).outcome, 'done');
+      expect(await call.closeOut(), isTrue);
+      expect(call.stage, 'final');
+      expect((call.state.result as TurnClose).success, isTrue);
       await call.dispose();
     },
   );
 
-  test('says so when HQ fails, and leaves filing to the caller', () async {
+  test('says so when HQ fails, and leaves closing to the caller', () async {
     final call = service(
       FakeWorker(
         turns: const [ScriptedTurn('Shoes on?'), ScriptedTurn('', status: 429)],

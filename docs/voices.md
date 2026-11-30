@@ -125,11 +125,11 @@ Expect the voice to change mid call when a sentence falls back. That is the trad
 
 **Saying it's an AI.** The research asks for one plain line where the handler is picked ("The handlers are AI voices. They're characters, not people.") and a small "AI voice" label on the call screen. Neither is built. The call rules already tell a handler to say yes plainly if asked.
 
-**Registering a fast follow.** Add a `Handler` to `handlers.dart` with the pools copied from `voices.json`, add its id and persona to `personas.ts`, and set `registered` to true. Two things to settle first: the app calls everyone "Agent" (`agentName`, and the call rules say the same), while Tally says "Captain", Bernie "Skip" and Thistle "Traveller". And `Persona.pack` is typed as `"spy"` only.
+**Registering a fast follow.** Add a `Handler` to `handlers.dart` with the pools copied from `voices.json`, add its persona to a theme in `workers/api/src/prompts/themes/` and its id to `HANDLER_IDS` in `theme.ts`, and set `registered` to true. A theme carries what the person is called (Tally's ship theme already says "Captain"), so the prompts need nothing else. One thing to settle first on the app side: it calls everyone "Agent" (`agentName`), while Tally says "Captain", Bernie "Skip" and Thistle "Traveller".
 
 ## Persona notes
 
-`personas.ts` and `shared.ts` were edited lightly rather than replaced:
+The personas now live in `workers/api/src/prompts/themes/` (see "Prompts are layered" in `AGENTS.md`). What carried over from the first personas:
 
 - **Mum** replaced Wren and Hale as the one handler. Her persona and lines come from `docs/mum.md`.
 - **Call rules** gained one line: never tell someone who is driving to hurry, say one short thing at a time and offer to go quiet. The rule about saying yes plainly when asked whether you're an AI was already there.

@@ -1,18 +1,18 @@
 # Day21
 
-Day 21 of 40 for 40: brief a handler on the one thing you can't miss in the next 24 hours, and they escalate until it's done. A Flutter app for iOS and Android, plus the Cloudflare Worker it talks to.
+Day 21 of 40 for 40: brief a handler, out loud, on the one thing you can't miss in the next 24 hours. They ring you on a schedule they set, and close the mission out at the deadline. A Flutter app for iOS and Android, plus the Cloudflare Worker it talks to.
 
 ## Layout
 
 ```
-apps/mobile/          Flutter app: pick a handler, brief, mission screen, escalation, the call, debrief
+apps/mobile/          Flutter app: the briefing call, mission screen, alarms, check-in calls, debrief
   lib/handlers/       handlers and their line pools (Mum, see docs/mum.md)
-  lib/mission/        mission model, the pure escalation ladder, UK time, JSON store
-  lib/escalation/     notification copy and scheduling, calendar slot
+  lib/mission/        mission model, UK time, JSON store
+  lib/escalation/     the mission's alarms and scheduling them
   lib/call/           MissionSession: one live call with the handler
   lib/voice/          VoiceService and its two providers: the original Worker call and LiveKit (see docs/livekit.md)
   lib/ui/             screens
-workers/api/          Worker at build40for40.com/day21/api/v1: missions/brief, missions/turn (SSE), calls, speech, health
+workers/api/          Worker at build40for40.com/day21/api/v1: missions/turn (SSE, three stages), calls (LiveKit), speech, health; evals/ for the prompts
 workers/api/landing/  The landing page, served by the same Worker at build40for40.com/day21/
   src/prompts/        shared call rules and the handler personas
   src/voices.json     each handler's voice, stings and line pools
@@ -60,6 +60,7 @@ dart format .                     # format (CI fails on unformatted code)
 
 # workers/api
 pnpm test                         # vitest in the Workers runtime
+pnpm evals                        # the prompt evals: real calls to Claude, needs ANTHROPIC_API_KEY in .dev.vars
 pnpm typecheck
 pnpm dev                          # local Worker on :8787
 pnpm types                        # regenerate worker-configuration.d.ts after changing wrangler.jsonc

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { parseCallBrief } from "./call.ts";
 
 const sent = {
-  v: 1,
+  v: 2,
   stack: "claude-elevenlabs",
   handler: "mum",
-  rung: "nudge",
+  stage: "check_in",
   instructions: "You are Mum.",
   opening: "Speak first.",
-  completion_tool: { name: "mission_accomplished", description: "Files the mission." },
+  tool: { name: "end_call", description: "Ends the check-in.", input_schema: { type: "object", properties: {} } },
   elevenlabs_voice_id: "fake-voice-id",
   max_minutes: 30,
 };
@@ -18,10 +18,10 @@ describe("parseCallBrief", () => {
     expect(parseCallBrief(JSON.stringify(sent))).toEqual({
       stack: "claude-elevenlabs",
       handler: "mum",
-      rung: "nudge",
+      stage: "check_in",
       instructions: "You are Mum.",
       opening: "Speak first.",
-      completionTool: { name: "mission_accomplished", description: "Files the mission." },
+      tool: { name: "end_call", description: "Ends the check-in.", inputSchema: { type: "object", properties: {} } },
       elevenlabsVoiceId: "fake-voice-id",
       maxMinutes: 30,
     });
@@ -35,6 +35,7 @@ describe("parseCallBrief", () => {
   it("refuses a dispatch with no briefing", () => {
     expect(() => parseCallBrief("")).toThrow(/isn't JSON/);
     expect(() => parseCallBrief(JSON.stringify({ ...sent, instructions: " " }))).toThrow(/no instructions/);
-    expect(() => parseCallBrief(JSON.stringify({ ...sent, completion_tool: null }))).toThrow(/no completion_tool/);
+    expect(() => parseCallBrief(JSON.stringify({ ...sent, tool: null }))).toThrow(/no tool/);
+    expect(() => parseCallBrief(JSON.stringify({ ...sent, tool: { name: "end_call", description: "x" } }))).toThrow(/no tool/);
   });
 });

@@ -1,4 +1,5 @@
 import '../api/api_client.dart';
+import '../mission/mission.dart';
 
 enum VoiceConnection {
   idle,
@@ -37,7 +38,7 @@ class VoiceSnapshot {
     this.lines = const [],
     this.reply = '',
     this.partial = '',
-    this.complete = false,
+    this.result,
     this.error,
   });
 
@@ -61,8 +62,9 @@ class VoiceSnapshot {
   /// What they're saying right now, from providers that report it.
   final String partial;
 
-  /// The handler filed the mission as done.
-  final bool complete;
+  /// How the call ended, once the handler has used its stage's tool: a
+  /// [TurnMission], [TurnEndCall] or [TurnClose].
+  final TurnEvent? result;
 
   /// Something to show them, in the app's voice.
   final String? error;
@@ -79,7 +81,7 @@ class VoiceSnapshot {
     List<CallLine>? lines,
     String? reply,
     String? partial,
-    bool? complete,
+    TurnEvent? result,
     String? error,
   }) => VoiceSnapshot(
     connection: connection ?? this.connection,
@@ -91,7 +93,7 @@ class VoiceSnapshot {
     lines: lines ?? this.lines,
     reply: reply ?? this.reply,
     partial: partial ?? this.partial,
-    complete: complete ?? this.complete,
+    result: result ?? this.result,
     error: error ?? this.error,
   );
 }
@@ -108,7 +110,7 @@ sealed class VoiceEvent {
   const VoiceEvent();
 }
 
-/// The handler called a tool, such as `mission_accomplished`.
+/// The handler used its stage's tool, such as `file_mission`.
 class ToolCalled extends VoiceEvent {
   const ToolCalled(this.name);
 
@@ -128,6 +130,47 @@ class VoiceFailed extends VoiceEvent {
   const VoiceFailed(this.message);
 
   final String message;
+}
+
+/// What a call is about, whichever provider carries it.
+class CallSetup {
+  const CallSetup({
+    required this.handlerId,
+    required this.stage,
+    this.mission,
+    this.recentTitles = const [],
+    this.firstCall = false,
+    this.userCalled = false,
+    this.purpose = '',
+    this.knownSuccess = false,
+    this.typed = false,
+  });
+
+  final String handlerId;
+
+  /// `capture`, `check_in` or `final`.
+  final String stage;
+
+  /// The open mission. Null while it's being captured.
+  final Mission? mission;
+
+  /// Capture: titles of their last few missions, so this one is fresh.
+  final List<String> recentTitles;
+
+  /// Capture: they have never briefed a mission before.
+  final bool firstCall;
+
+  /// They rang the handler, rather than answering a booked call.
+  final bool userCalled;
+
+  /// Why the handler booked this check-in.
+  final String purpose;
+
+  /// Final: they've already said it's done.
+  final bool knownSuccess;
+
+  /// The call is typed instead of spoken.
+  final bool typed;
 }
 
 /// One live call with the handler. The call screen talks only to this, so the
@@ -159,9 +202,20 @@ abstract interface class VoiceService {
   /// Stops the handler mid sentence.
   Future<void> interrupt();
 
-  /// Tells the handler it's done and waits for it to file the mission.
-  /// False if the handler couldn't be reached, so the caller files it.
+  /// The stage the call is at now. A check-in that hears it's done moves
+  /// on to `final` through [closeOut].
+  String get stage;
+
+  /// Tells the handler it's done. False if the handler couldn't be reached,
+  /// so the caller closes the mission itself.
   Future<bool> reportDone();
+
+  /// The check-in heard it's done: carries on as the final stage, where the
+  /// handler gives the closing script. False if that call couldn't start.
+  Future<bool> closeOut();
+
+  /// Completes once the handler's last words have been heard or read.
+  Future<void> finishSpeaking();
 
   /// The handler's last full line, for the debrief.
   String? get lastAssistantLine;

@@ -1,10 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 
 import '../../api/api_client.dart';
-import '../../mission/mission.dart';
 import '../voice_service.dart';
 import '../worker_voice_service.dart' show doneWords;
 import 'livekit_mapping.dart';
@@ -13,68 +13,56 @@ import 'livekit_mapping.dart';
 /// and the voice agent the Worker sent into the room hears it, thinks and
 /// speaks back. Which models the agent uses is the server's business, so
 /// they can change without a new build of the app.
+///
+/// The handler ends a stage with its tool, as on the original call. The
+/// agent passes each use of it here, the Worker checks it, and the result
+/// lands in [VoiceSnapshot.result].
 class LiveKitVoiceService implements VoiceService {
   LiveKitVoiceService({
     required this._api,
-    required this._mission,
-    required this._rung,
+    required this.setup,
     this.stack,
     DateTime Function()? clock,
     this.agentTimeout = const Duration(seconds: 20),
-    this.doneTimeout = const Duration(seconds: 12),
-  }) : _clock = clock ?? DateTime.now;
+  }) : _clock = clock ?? DateTime.now,
+       _stage = setup.stage,
+       _knownSuccess = setup.knownSuccess;
 
   final ApiClient _api;
-  final Mission _mission;
-  final String _rung;
+  final CallSetup setup;
 
   /// Asks the Worker for particular models. Null leaves it to the Worker.
   final String? stack;
   final DateTime Function() _clock;
   final Duration agentTimeout;
-  final Duration doneTimeout;
-
-  late final lk.Room _room = lk.Room(
-    roomOptions: const lk.RoomOptions(
-      defaultAudioCaptureOptions: lk.AudioCaptureOptions(
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-      ),
-    ),
-  );
-  late final lk.Session _session = lk.Session.fromFixedTokenSource(
-    _Tickets(() async {
-      final ticket = await _api.startCall(
-        handlerId: _mission.handlerId,
-        rung: _rung,
-        mission: _mission,
-        now: _clock(),
-        stack: stack,
-      );
-      return lk.TokenSourceResponse(
-        serverUrl: ticket.serverUrl,
-        participantToken: ticket.participantToken,
-      );
-    }),
-    options: lk.SessionOptions(room: _room, agentConnectTimeout: agentTimeout),
-  );
 
   final _states = StreamController<VoiceSnapshot>.broadcast();
   final _levels = StreamController<VoiceLevels>.broadcast();
   final _events = StreamController<VoiceEvent>.broadcast();
-  var _state = const VoiceSnapshot(handsFree: true);
+  late var _state = VoiceSnapshot(handsFree: !setup.typed);
+
+  lk.Room? _room;
+  lk.Session? _session;
   lk.EventsListener<lk.RoomEvent>? _listener;
   Timer? _agentTimer;
+
+  String _stage;
+  bool _knownSuccess;
+
+  /// What was said before [closeOut] moved the call to a new room.
+  var _earlier = const <CallLine>[];
+  TurnEvent? _result;
   var _muted = false;
   var _hungUp = false;
   var _wasConnected = false;
   var _agentLate = false;
-  var _complete = false;
   var _disposed = false;
 
   @override
   String get provider => 'livekit';
+
+  @override
+  String get stage => _stage;
 
   @override
   VoiceSnapshot get state => _state;
@@ -97,7 +85,8 @@ class LiveKitVoiceService implements VoiceService {
   }
 
   lk.RemoteParticipant? get _agent {
-    for (final participant in _room.remoteParticipants.values) {
+    for (final participant
+        in _room?.remoteParticipants.values ?? const <lk.RemoteParticipant>[]) {
       if (participant.kind == lk.ParticipantKind.AGENT) return participant;
     }
     return null;
@@ -105,8 +94,55 @@ class LiveKitVoiceService implements VoiceService {
 
   @override
   Future<void> connect() async {
-    _session.addListener(_publish);
-    _listener = _room.createListener()
+    try {
+      await lk.AudioManager.instance.setSpeakerOutputPreferred(true);
+    } on Object catch (e) {
+      debugPrint('Speaker routing: $e');
+    }
+    await _open();
+  }
+
+  /// Joins a fresh room for the current stage.
+  Future<void> _open() async {
+    final room = _room = lk.Room(
+      roomOptions: const lk.RoomOptions(
+        defaultAudioCaptureOptions: lk.AudioCaptureOptions(
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        ),
+      ),
+    );
+    final session = _session = lk.Session.fromFixedTokenSource(
+      _Tickets(() async {
+        final ticket = await _api.startCall(
+          handlerId: setup.handlerId,
+          stage: _stage,
+          now: _clock(),
+          mission: setup.mission,
+          recentTitles: setup.recentTitles,
+          firstCall: setup.firstCall,
+          userCalled: setup.userCalled,
+          purpose: setup.purpose,
+          knownSuccess: _knownSuccess,
+          stack: stack,
+        );
+        return lk.TokenSourceResponse(
+          serverUrl: ticket.serverUrl,
+          participantToken: ticket.participantToken,
+        );
+      }),
+      options: lk.SessionOptions(
+        room: room,
+        agentConnectTimeout: agentTimeout,
+        preConnectAudio: !setup.typed,
+      ),
+    );
+    _wasConnected = false;
+    _agentLate = false;
+    session.addListener(_publish);
+    room.registerRpcMethod(toolRpc, _onTool);
+    _listener = room.createListener()
       ..on<lk.ParticipantAttributesChanged>((_) => _publish())
       ..on<lk.SpeakingChangedEvent>((_) => _publish())
       ..on<lk.RoomReconnectedEvent>((_) => _emit(const VoiceReconnected()))
@@ -114,45 +150,93 @@ class LiveKitVoiceService implements VoiceService {
         if (_levels.isClosed) return;
         _levels.add(
           VoiceLevels(
-            user: _room.localParticipant?.audioLevel ?? 0,
+            user: room.localParticipant?.audioLevel ?? 0,
             assistant: _agent?.audioLevel ?? 0,
           ),
         );
       });
     _publish();
-    try {
-      await lk.AudioManager.instance.setSpeakerOutputPreferred(true);
-    } on Object catch (e) {
-      debugPrint('Speaker routing: $e');
+    await session.start();
+    if (_disposed || !identical(session, _session)) return;
+    if (setup.typed || _muted) {
+      await room.localParticipant?.setMicrophoneEnabled(false);
     }
-    await _session.start();
-    if (_disposed) return;
     _agentTimer = Timer(agentTimeout, () {
-      if (_session.agent.isConnected) return;
+      if (session.agent.isConnected) return;
       _agentLate = true;
       _publish();
     });
     _publish();
   }
 
+  Future<void> _close() async {
+    _agentTimer?.cancel();
+    final session = _session;
+    final room = _room;
+    final listener = _listener;
+    _session = null;
+    _room = null;
+    _listener = null;
+    session?.removeListener(_publish);
+    await listener?.dispose();
+    await session?.end();
+    await session?.dispose();
+    await room?.dispose();
+  }
+
+  /// The handler used its stage's tool. The Worker checks the input, and a
+  /// refusal goes back to the agent so the handler can put it right.
+  Future<String> _onTool(lk.RpcInvocationData data) async {
+    final TurnEvent event;
+    try {
+      final call = jsonDecode(data.payload) as Map<String, Object?>;
+      event = await _api.resolveTool(
+        stage: _stage,
+        now: _clock(),
+        deadline: setup.mission?.deadline,
+        input: call['input'],
+      );
+    } on ApiException catch (e) {
+      throw lk.RpcError(
+        code: e.code == 'tool_invalid' ? toolInvalidCode : toolFailedCode,
+        message: e.message ?? "The app couldn't take that.",
+      );
+    } on FormatException {
+      throw lk.RpcError(
+        code: toolFailedCode,
+        message: "The app couldn't read that.",
+      );
+    }
+    _result = event;
+    _emit(
+      ToolCalled(switch (event) {
+        TurnMission() => 'file_mission',
+        TurnEndCall() => 'end_call',
+        TurnClose() => 'close_mission',
+        _ => 'unknown',
+      }),
+    );
+    _publish();
+    return 'ok';
+  }
+
   @override
   Future<void> disconnect() async {
     _hungUp = true;
-    _agentTimer?.cancel();
-    await _session.end();
+    await _close();
     _publish();
   }
 
   @override
   Future<void> setMuted(bool muted) async {
     _muted = muted;
-    await _room.localParticipant?.setMicrophoneEnabled(!muted);
+    await _room?.localParticipant?.setMicrophoneEnabled(!muted);
     _publish();
   }
 
   @override
   Future<void> sendText(String text) async {
-    await _session.sendText(text);
+    await _session?.sendText(text);
   }
 
   @override
@@ -160,7 +244,7 @@ class LiveKitVoiceService implements VoiceService {
     final agent = _agent;
     if (agent == null) return;
     try {
-      await _room.localParticipant?.performRpc(
+      await _room?.localParticipant?.performRpc(
         lk.PerformRpcParams(
           destinationIdentity: agent.identity,
           method: 'interrupt',
@@ -174,28 +258,50 @@ class LiveKitVoiceService implements VoiceService {
 
   @override
   Future<bool> reportDone() async {
-    if (_complete) return true;
     if (_state.connection != VoiceConnection.connected) return false;
     await sendText(doneWords);
-    try {
-      await states.firstWhere((s) => s.complete).timeout(doneTimeout);
-      return true;
-    } on TimeoutException {
-      return false;
-    } on StateError {
-      return false;
+    return true;
+  }
+
+  @override
+  Future<bool> closeOut() async {
+    _earlier = _state.lines;
+    await _close();
+    _result = null;
+    _stage = 'final';
+    _knownSuccess = true;
+    final up = states
+        .firstWhere(
+          (s) =>
+              s.connection == VoiceConnection.connected ||
+              s.connection == VoiceConnection.failed,
+        )
+        .timeout(agentTimeout * 2, onTimeout: () => _state);
+    await _open();
+    return (await up).connection == VoiceConnection.connected;
+  }
+
+  @override
+  Future<void> finishSpeaking() async {
+    bool speaking(VoiceSnapshot s) =>
+        s.assistant == AssistantActivity.speaking &&
+        s.connection == VoiceConnection.connected;
+    // A read-back starts a moment after the tool call that carries it.
+    if (!speaking(_state)) {
+      await states
+          .firstWhere(speaking)
+          .timeout(const Duration(seconds: 3), onTimeout: () => _state);
     }
+    if (!speaking(_state)) return;
+    await states
+        .firstWhere((s) => !speaking(s))
+        .timeout(const Duration(minutes: 3), onTimeout: () => _state);
   }
 
   @override
   Future<void> dispose() async {
     _disposed = true;
-    _agentTimer?.cancel();
-    _session.removeListener(_publish);
-    await _listener?.dispose();
-    await _session.end();
-    await _session.dispose();
-    await _room.dispose();
+    await _close();
     await _states.close();
     await _levels.close();
     await _events.close();
@@ -203,35 +309,33 @@ class LiveKitVoiceService implements VoiceService {
 
   void _publish() {
     if (_disposed) return;
-    final agent = _session.agent;
-    final failure = _session.error;
+    final session = _session;
+    final agent = session?.agent;
+    final failure = session?.error;
     final sessionFailed = failure?.kind == lk.SessionErrorKind.connection;
-    final agentFailed = agent.error != null || _agentLate;
-    if (agent.isConnected) {
+    final agentConnected = agent?.isConnected ?? false;
+    final agentFailed = agent?.error != null || _agentLate;
+    if (agentConnected) {
       _wasConnected = true;
       _agentLate = false;
     }
 
     final connection = connectionFrom(
-      room: _session.connectionState,
-      agentConnected: agent.isConnected,
-      agentFailed: agentFailed && !agent.isConnected,
+      room: session?.connectionState ?? lk.ConnectionState.connecting,
+      agentConnected: agentConnected,
+      agentFailed: agentFailed && !agentConnected,
       sessionFailed: sessionFailed,
       wasConnected: _wasConnected,
       hungUp: _hungUp,
     );
     final live = connection == VoiceConnection.connected;
+    final local = _room?.localParticipant;
     final assistant = live
-        ? assistantFrom(agent.agentState)
+        ? assistantFrom(agent?.agentState)
         : AssistantActivity.idle;
-    final userSpeaking =
-        live && !_muted && (_room.localParticipant?.isSpeaking ?? false);
+    final micOn = !setup.typed && !_muted;
+    final userSpeaking = live && micOn && (local?.isSpeaking ?? false);
 
-    if (!_complete &&
-        _agent?.attributes[missionAttribute] == missionAccomplished) {
-      _complete = true;
-      _emit(const ToolCalled('mission_accomplished'));
-    }
     if (_state.assistant == AssistantActivity.speaking &&
         assistant != AssistantActivity.speaking &&
         userSpeaking) {
@@ -257,14 +361,11 @@ class LiveKitVoiceService implements VoiceService {
       connection: connection,
       assistant: assistant,
       userSpeaking: userSpeaking,
-      handsFree: true,
-      micTrouble:
-          live &&
-          !_muted &&
-          !(_room.localParticipant?.isMicrophoneEnabled() ?? false),
+      handsFree: !setup.typed,
+      micTrouble: live && micOn && !(local?.isMicrophoneEnabled() ?? false),
       muted: _muted,
-      lines: linesFrom(_session.messages),
-      complete: _complete,
+      lines: [..._earlier, if (session != null) ...linesFrom(session.messages)],
+      result: _result,
       error: error,
     );
     if (!_states.isClosed) _states.add(_state);

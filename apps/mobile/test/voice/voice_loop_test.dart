@@ -37,6 +37,15 @@ class FakeAudio implements AudioIO {
   Future<void> dispose() async {}
 }
 
+/// Takes a while over each sentence, like a real speaker.
+class SlowAudio extends FakeAudio {
+  @override
+  Future<void> play(AudioChunk chunk) async {
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    played.add(chunk.samples.length);
+  }
+}
+
 class FakeEars implements SpeechToText {
   final _events = StreamController<SpeechEvent>.broadcast();
 
@@ -94,8 +103,9 @@ void main() {
       );
       final session = MissionSession(
         api: worker.api,
+        handlerId: 'mum',
+        stage: 'check_in',
         mission: maya(),
-        rung: 'final_call',
       );
       final audio = FakeAudio();
       final ears = FakeEars();
@@ -120,6 +130,37 @@ void main() {
         {'role': 'agent', 'text': 'yes they are on'},
       ]);
       expect(mouth.spoken.last, 'Out the door.');
+      await loop.dispose();
+      await session.dispose();
+    },
+  );
+
+  test(
+    'finishSpeaking waits for every sentence of a long line to play',
+    () async {
+      final worker = FakeWorker(
+        turns: const [ScriptedTurn('One. Two. Three. Four. Mum out.')],
+      );
+      final session = MissionSession(
+        api: worker.api,
+        handlerId: 'mum',
+        stage: 'capture',
+      );
+      final audio = SlowAudio();
+      final loop = VoiceLoop(
+        audio: audio,
+        speechToText: FakeEars(),
+        textToSpeech: FakeMouth(),
+        session: session,
+        settings: const VoiceLoopSettings(echoTail: Duration.zero),
+      );
+      await loop.start();
+      await session.start();
+      await settle();
+      expect(audio.played.length, lessThan(5));
+      await loop.finishSpeaking();
+      expect(audio.played, hasLength(5));
+      await loop.finishSpeaking();
       await loop.dispose();
       await session.dispose();
     },

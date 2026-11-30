@@ -3,9 +3,15 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 import '../../api/api_client.dart';
 import '../voice_service.dart';
 
-/// The agent sets this attribute on itself when the handler files the mission.
-const missionAttribute = 'day21.mission';
-const missionAccomplished = 'accomplished';
+/// The agent calls this on the phone with `{name, input}` each time the
+/// handler uses its stage's tool.
+const toolRpc = 'day21.tool';
+
+/// Tells the agent the tool's input needs fixing, so the handler tries again.
+const toolInvalidCode = 2422;
+
+/// Tells the agent the phone couldn't take the tool call just now.
+const toolFailedCode = 2500;
 
 AssistantActivity assistantFrom(lk.AgentState? state) => switch (state) {
   lk.AgentState.listening => AssistantActivity.listening,

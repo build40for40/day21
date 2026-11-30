@@ -2,10 +2,12 @@
 export interface CallBrief {
   stack: string;
   handler: string;
-  rung: string;
+  /** `capture`, `check_in` or `final`. */
+  stage: string;
   instructions: string;
   opening: string;
-  completionTool: { name: string; description: string };
+  /** The stage's one tool, with its JSON Schema as the Worker wrote it. */
+  tool: { name: string; description: string; inputSchema: Record<string, unknown> };
   elevenlabsVoiceId: string | null;
   maxMinutes: number;
 }
@@ -26,16 +28,19 @@ export function parseCallBrief(metadata: string): CallBrief {
     if (typeof value !== "string" || !value.trim()) throw new Error(`The dispatch metadata has no ${key}.`);
     return value;
   };
-  const tool = input.completion_tool as Record<string, unknown> | undefined;
-  if (typeof tool?.name !== "string" || typeof tool.description !== "string") throw new Error("The dispatch metadata has no completion_tool.");
+  const tool = input.tool as Record<string, unknown> | undefined;
+  const schema = tool?.input_schema;
+  if (typeof tool?.name !== "string" || typeof tool.description !== "string" || typeof schema !== "object" || schema === null) {
+    throw new Error("The dispatch metadata has no tool.");
+  }
   const minutes = input.max_minutes;
   return {
     stack: typeof input.stack === "string" ? input.stack : "",
     handler: text("handler"),
-    rung: text("rung"),
+    stage: text("stage"),
     instructions: text("instructions"),
     opening: text("opening"),
-    completionTool: { name: tool.name, description: tool.description },
+    tool: { name: tool.name, description: tool.description, inputSchema: schema as Record<string, unknown> },
     elevenlabsVoiceId: typeof input.elevenlabs_voice_id === "string" && input.elevenlabs_voice_id ? input.elevenlabs_voice_id : null,
     maxMinutes: typeof minutes === "number" && minutes > 0 ? minutes : DEFAULT_MAX_MINUTES,
   };

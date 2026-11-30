@@ -1,9 +1,6 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'api/api_client.dart';
 import 'escalation/escalation.dart';
@@ -15,34 +12,11 @@ import 'voice/voice.dart';
 import 'voice/voice_service.dart';
 import 'voice/worker_voice_service.dart';
 
-/// Takes the optional proof photo for a finished mission.
-abstract interface class PhotoTaker {
-  /// A path to the photo on the phone, or null if they backed out.
-  Future<String?> take();
-}
-
-class CameraPhotoTaker implements PhotoTaker {
-  @override
-  Future<String?> take() async {
-    final photo = await ImagePicker().pickImage(
-      source: ImageSource.camera,
-      maxWidth: 1600,
-      imageQuality: 80,
-      requestFullMetadata: false,
-    );
-    if (photo == null) return null;
-    final dir = Directory(
-      '${(await getApplicationSupportDirectory()).path}/proof',
-    );
-    await dir.create(recursive: true);
-    final path = '${dir.path}/${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await photo.saveTo(path);
-    return path;
-  }
-}
-
-/// Builds the call for a mission. This is where a provider is chosen.
-typedef CallFactory = VoiceService Function(Mission mission, String rung);
+/// Builds a call. This is where a provider is chosen.
+typedef CallFactory = VoiceService Function(
+  CallSetup setup,
+  DateTime Function() clock,
+);
 
 /// Everything the screens need, swapped for fakes in tests.
 class Services {
@@ -50,7 +24,6 @@ class Services {
     required this.store,
     required this.api,
     required this.escalation,
-    required this.photos,
     this.voice,
     this.callFactory,
     DateTime Function()? clock,
@@ -59,7 +32,6 @@ class Services {
   final MissionStore store;
   final ApiClient api;
   final Escalation escalation;
-  final PhotoTaker photos;
 
   /// Null where on-device speech isn't available: the call runs as text.
   final Voice? voice;
@@ -68,20 +40,14 @@ class Services {
   final CallFactory? callFactory;
   final DateTime Function() clock;
 
-  /// The live call for [mission]. [rung] is why the handler is calling.
-  VoiceService callFor(Mission mission, String rung) =>
-      callFactory?.call(mission, rung) ??
-      WorkerVoiceService(
-        api: api,
-        mission: mission,
-        rung: rung,
-        voice: voice,
-        clock: clock,
-      );
+  /// The call for [setup], timed by [clock], which is the app's own.
+  VoiceService callFor(CallSetup setup, DateTime Function() clock) =>
+      callFactory?.call(setup, clock) ??
+      WorkerVoiceService(api: api, setup: setup, voice: voice, clock: clock);
 }
 
-/// The app's state and every move they can make: pick a handler, brief,
-/// commit to a slot, call, complete or stand down.
+/// The app's state and every move they can make: pick a handler, brief
+/// them on a call, take their check-ins, and close the mission out.
 class MissionController extends ChangeNotifier {
   MissionController(this.services);
 
@@ -94,11 +60,11 @@ class MissionController extends ChangeNotifier {
   /// For opening the call from a notification tap.
   final navigatorKey = GlobalKey<NavigatorState>();
 
-  /// Bumped when the check-in notification is tapped.
-  final slotRequests = ValueNotifier<int>(0);
-
   /// The mission just finished, until they close its report.
   Mission? debrief;
+
+  /// Test panel: calls are typed instead of spoken.
+  bool typedCalls = false;
 
   void say(String text) =>
       messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
@@ -109,7 +75,12 @@ class MissionController extends ChangeNotifier {
   }
 
   MissionStore get _store => services.store;
-  DateTime get now => services.clock();
+
+  /// The app's clock: the phone's, moved ahead by whatever the test panel
+  /// has added.
+  DateTime get now => services.clock().add(clockSkew);
+
+  Duration get clockSkew => _store.clockSkew;
 
   /// With one handler there's nothing to pick: everyone gets Mum. An id
   /// saved by an older build falls back to the first handler too.
@@ -119,38 +90,36 @@ class MissionController extends ChangeNotifier {
   Mission? get mission => _store.current;
   List<Mission> get history => _store.history;
 
+  /// Titles of their last few missions, so the next one gets a fresh one.
+  List<String> get recentTitles => [for (final m in history.take(10)) m.title];
+
   Future<void> chooseHandler(Handler handler) async {
     await _store.chooseHandler(handler.id);
     notifyListeners();
   }
 
-  /// Asks the handler to turn [text] into a dossier. Throws [ApiException].
-  /// Recent codenames go along so every mission gets a fresh one.
-  Future<Dossier> brief(String text) => services.api.brief(
-    text: text,
-    handlerId: handler!.id,
-    now: now,
-    recentCodenames: [for (final m in history.take(10)) m.dossier.codename],
-  );
-
-  /// Accepts the dossier (with their edits) and starts the ladder.
-  Future<Mission> accept(String brief, Dossier dossier) async {
+  /// The briefing call ended: opens the mission and books every alarm.
+  Future<Mission> accept(FiledMission filed) async {
     final mission = Mission(
       id: '${now.millisecondsSinceEpoch}-${_random.nextInt(1 << 20)}',
       handlerId: handler!.id,
-      brief: brief,
+      title: filed.title,
+      goal: filed.goal,
+      deadline: filed.deadline,
       briefedAt: now,
-      dossier: dossier,
+      stakes: filed.stakes,
+      intel: filed.intel,
+      checkIns: filed.checkIns,
     );
     await _store.open(mission);
     await services.escalation.requestPermissions();
-    await services.escalation.schedule(mission, handler!, now: now);
+    await reschedule();
     notifyListeners();
     return mission;
   }
 
-  /// Schedules the open mission's ladder again, after what the phone allows
-  /// has changed.
+  /// Books the open mission's alarms again, after the plan, the clock or
+  /// what the phone allows has changed.
   Future<void> reschedule() async {
     final open = mission;
     if (open == null) return;
@@ -158,54 +127,67 @@ class MissionController extends ChangeNotifier {
       open,
       handlerById(open.handlerId),
       now: now,
+      skew: clockSkew,
     );
   }
 
-  /// Their answer to the check-in: the slot goes in the calendar and gets a
-  /// nudge of its own.
-  Future<void> commitSlot(DateTime slot, {bool addToCalendar = true}) async {
+  /// A check-in ended with the mission still live: keeps the handler's
+  /// note for its next call, and books the extra call if one was agreed.
+  Future<void> logCall({String note = '', DateTime? nextCheckIn}) async {
     final open = mission;
     if (open == null) return;
-    final updated = open.copyWith(committedSlot: slot);
-    await _store.update(updated);
-    await services.escalation.schedule(
-      updated,
-      handlerById(open.handlerId),
-      now: now,
+    final name = handlerById(open.handlerId).name;
+    final checkIns = [
+      ...open.checkIns,
+      if (nextCheckIn != null)
+        CheckIn(
+          at: nextCheckIn,
+          line: '$name, ringing back as agreed. Pick up, $agentName.',
+          purpose: 'The call back agreed on the last call.',
+        ),
+    ]..sort((a, b) => a.at.compareTo(b.at));
+    await _store.update(
+      open.copyWith(
+        checkIns: checkIns,
+        notes: [
+          ...open.notes,
+          if (note.isNotEmpty) CallNote(at: now, text: note),
+        ],
+      ),
     );
-    if (addToCalendar) {
-      try {
-        await services.escalation.addSlotToCalendar(updated, slot);
-      } on Object catch (e) {
-        debugPrint('Calendar refused: $e');
-      }
-    }
+    if (nextCheckIn != null) await reschedule();
     notifyListeners();
   }
 
-  /// Mission complete. Cancels every alert and files the debrief.
-  Future<Mission?> complete({String? photoPath, String? handlerLine}) async {
+  /// The final call closed the mission. Cancels every alarm and files the
+  /// debrief.
+  Future<Mission?> close({required bool success, String? debriefLine}) async {
     final open = mission;
     if (open == null) return null;
     await services.escalation.cancelAll();
-    final done = open.copyWith(
-      status: MissionStatus.complete,
+    final line = debriefLine != null && debriefLine.isNotEmpty
+        ? debriefLine
+        : success
+        ? debriefLineFor(open, now)
+        : 'Compromised. It happens to the best of us, $agentName. '
+              "There's always a rescue mission.";
+    final closed = open.copyWith(
+      status: success ? MissionStatus.success : MissionStatus.failure,
       endedAt: now,
-      photoPath: photoPath,
-      debriefLine: handlerLine ?? debriefLineFor(open, now),
+      debriefLine: line,
     );
-    await _store.close(done);
-    debrief = done;
+    await _store.close(closed);
+    debrief = closed;
     notifyListeners();
-    return done;
+    return closed;
   }
 
   /// The handler's line for the report when the call didn't give one.
-  /// Finishing before the last safe moment earns the pilot episode pride
+  /// Finishing before the closing call earns the pilot episode pride
   /// lines, the first [earlyDebriefLines] of the pool.
   static String debriefLineFor(Mission mission, DateTime at) {
     final pool = handlerById(mission.handlerId).lines[LineRung.debrief];
-    final early = at.isBefore(mission.dossier.lastSafeMoment);
+    final early = at.isBefore(mission.finalCallAt);
     final split = earlyDebriefLines.clamp(0, pool.length);
     var choices = early ? pool.sublist(0, split) : pool.sublist(split);
     if (choices.isEmpty) choices = pool;
@@ -218,33 +200,48 @@ class MissionController extends ChangeNotifier {
   static const earlyDebriefLines = 3;
 
   /// Stand down: no shame, nothing more fires, brief the next one.
-  Future<String?> standDown() async {
+  Future<String?> standDown({String? line}) async {
     final open = mission;
     if (open == null) return null;
     await services.escalation.cancelAll();
-    final line = LinePicker(
-      handlerById(open.handlerId).lines,
-      open.id,
-    ).next(LineRung.standDown);
+    final said =
+        line ??
+        LinePicker(
+          handlerById(open.handlerId).lines,
+          open.id,
+        ).next(LineRung.standDown);
     await _store.close(
       open.copyWith(
         status: MissionStatus.stoodDown,
         endedAt: now,
-        debriefLine: line,
+        debriefLine: said,
       ),
     );
     notifyListeners();
-    return line;
+    return said;
   }
 
-  /// They hung up before it was done: the handler rings back.
-  Future<void> hungUp() async {
-    final open = mission;
-    if (open == null) return;
-    await services.escalation.scheduleCallBack(
-      open,
-      handlerById(open.handlerId),
-      now: now,
-    );
+  /// Test panel: moves the app's clock to [skew] ahead of the phone's and
+  /// books the alarms again to match.
+  Future<void> setClockSkew(Duration skew) async {
+    await _store.setClockSkew(skew.isNegative ? Duration.zero : skew);
+    await reschedule();
+    notifyListeners();
+  }
+
+  /// Test panel: jumps the clock so that [moment] is [lead] away.
+  Future<void> jumpTo(DateTime moment, {Duration lead = Duration.zero}) =>
+      setClockSkew(moment.subtract(lead).difference(services.clock()));
+
+  /// Test panel: opens [mission] without a briefing call.
+  Future<void> openScenario(FiledMission filed) async {
+    if (mission != null) await standDown();
+    debrief = null;
+    await accept(filed);
+  }
+
+  void setTypedCalls(bool typed) {
+    typedCalls = typed;
+    notifyListeners();
   }
 }

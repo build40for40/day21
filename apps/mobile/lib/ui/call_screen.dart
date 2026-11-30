@@ -13,35 +13,92 @@ import '../services.dart';
 import '../voice/call_metrics.dart';
 import '../voice/voice_service.dart';
 
-/// The mission call: takes over the screen like an incoming call, and stays
-/// on until the mission is done or they hang up (which books a call back).
+/// A call with the handler. Takes over the screen like a phone call and
+/// runs one of three stages: `capture` (the briefing), `check_in` (while
+/// the mission is live) or `final` (closing it out). It ends when the
+/// handler does what the stage is for, or when they hang up.
 class CallScreen extends StatefulWidget {
   const CallScreen({
     super.key,
     required this.controller,
-    required this.mission,
-    required this.rung,
+    required this.stage,
+    this.mission,
+    this.userCalled = false,
+    this.purpose = '',
+    this.knownSuccess = false,
   });
 
   final MissionController controller;
-  final Mission mission;
+  final String stage;
 
-  /// Why the handler is calling: `brief`, `final_call`, `call_back` and so on.
-  final String rung;
+  /// The open mission. Null for the briefing.
+  final Mission? mission;
+
+  /// They rang the handler, rather than answering an alarm.
+  final bool userCalled;
+
+  /// Why the handler booked this check-in.
+  final String purpose;
+
+  /// They've already said it's done: the handler goes straight to the
+  /// closing script.
+  final bool knownSuccess;
+
+  /// Opens the right call for the open mission at the app's current time.
+  static Future<void> openFor(
+    MissionController controller,
+    NavigatorState navigator, {
+    String? stage,
+    bool userCalled = false,
+    String purpose = '',
+    bool knownSuccess = false,
+  }) {
+    final mission = controller.mission;
+    return navigator.push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => CallScreen(
+          controller: controller,
+          mission: mission,
+          stage: mission == null
+              ? 'capture'
+              : stage ?? mission.stageAt(controller.now),
+          userCalled: userCalled,
+          purpose: purpose,
+          knownSuccess: knownSuccess,
+        ),
+      ),
+    );
+  }
 
   @override
   State<CallScreen> createState() => _CallScreenState();
 }
 
 class _CallScreenState extends State<CallScreen> {
-  late final Handler _pack = handlerById(widget.mission.handlerId);
-  late final VoiceService _call = widget.controller.services.callFor(
-    widget.mission,
-    widget.rung,
+  MissionController get _c => widget.controller;
+
+  late final Handler _pack = widget.mission == null
+      ? _c.handler ?? mum
+      : handlerById(widget.mission!.handlerId);
+  late final VoiceService _call = _c.services.callFor(
+    CallSetup(
+      handlerId: _pack.id,
+      stage: widget.stage,
+      mission: widget.mission,
+      recentTitles: _c.recentTitles,
+      firstCall: _c.history.isEmpty,
+      userCalled: widget.userCalled,
+      purpose: widget.purpose,
+      knownSuccess: widget.knownSuccess,
+      typed: _c.typedCalls,
+    ),
+    () => _c.now,
   );
   late final CallMetrics _metrics = CallMetrics(provider: _call.provider);
   final _typed = TextEditingController();
   StreamSubscription<VoiceSnapshot>? _states;
+  TurnEvent? _handled;
   late final DateTime _startedAt = DateTime.now();
   Timer? _tick;
   var _ending = false;
@@ -57,7 +114,11 @@ class _CallScreenState extends State<CallScreen> {
       _metrics.record(state);
       if (!mounted) return;
       setState(() {});
-      if (state.complete) unawaited(_finish());
+      final result = state.result;
+      if (result != null && !identical(result, _handled)) {
+        _handled = result;
+        unawaited(_onResult(result));
+      }
     });
     _metrics.start();
     unawaited(_call.connect());
@@ -89,42 +150,69 @@ class _CallScreenState extends State<CallScreen> {
     unawaited(_call.sendText(words));
   }
 
-  /// They say it's done. The handler celebrates and files it; if HQ can't
-  /// be reached, it's filed anyway.
-  Future<void> _done() async {
-    if (!await _call.reportDone()) await _finish();
+  /// The handler used its tool: act on it once its last words have played.
+  Future<void> _onResult(TurnEvent result) async {
+    if (_ending) return;
+    if (result is TurnEndCall && result.outcome == 'done') {
+      await _call.finishSpeaking();
+      // No closing script on the way: file the win anyway.
+      if (!await _call.closeOut()) await _close(success: true);
+      return;
+    }
+    _ending = true;
+    await _call.finishSpeaking();
+    switch (result) {
+      case TurnMission(:final mission):
+        await _c.accept(mission);
+      case TurnEndCall(:final outcome, :final note, :final nextCheckIn):
+        if (outcome == 'stood_down') {
+          await _c.standDown(line: _call.lastAssistantLine);
+        } else {
+          await _c.logCall(note: note, nextCheckIn: nextCheckIn);
+        }
+      case TurnClose(:final success, :final debrief):
+        await _c.close(success: success, debriefLine: debrief);
+      default:
+        break;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
-  /// Lets the handler's last words play out, then files the debrief.
-  Future<void> _finish() async {
+  Future<void> _close({required bool success}) async {
     if (_ending) return;
     _ending = true;
-    if (_call.state.handsFree &&
-        _call.state.assistant == AssistantActivity.speaking) {
-      await _call.states
-          .firstWhere((s) => s.assistant != AssistantActivity.speaking)
-          .timeout(const Duration(seconds: 10), onTimeout: () => _call.state);
-    }
-    await widget.controller.complete(handlerLine: _call.lastAssistantLine);
+    await _c.close(success: success);
     if (mounted) Navigator.of(context).pop();
+  }
+
+  /// They say it's done. The handler closes it out; if HQ can't be
+  /// reached, it's filed anyway.
+  Future<void> _done() async {
+    if (!await _call.reportDone()) await _close(success: true);
   }
 
   Future<void> _hangUp() async {
     if (_ending) return;
-    _ending = true;
-    if (widget.controller.mission?.isOpen ?? false) {
-      await widget.controller.hungUp();
-      widget.controller.say(
-        "${_pack.name} will call back in a few minutes. It isn't done yet.",
-      );
+    if (widget.knownSuccess && (_c.mission?.isOpen ?? false)) {
+      await _close(success: true);
+      return;
     }
+    _ending = true;
     if (mounted) Navigator.of(context).pop();
   }
 
   String get _status {
     final call = _call.state;
     if (call.error != null) return call.error!;
-    if (call.complete) return 'Mission accomplished';
+    final result = call.result;
+    if (result != null) {
+      return switch (result) {
+        TurnMission() => 'Mission filed',
+        TurnClose(:final success) =>
+          success ? 'Mission accomplished' : 'Mission closed',
+        _ => 'Signing off',
+      };
+    }
     final connecting =
         call.connection == VoiceConnection.connecting ||
         call.connection == VoiceConnection.idle;
@@ -147,6 +235,21 @@ class _CallScreenState extends State<CallScreen> {
     };
   }
 
+  String get _heading => switch (_call.stage) {
+    'capture' => 'Briefing',
+    'final' => 'Debrief · ${widget.mission?.title ?? ''}',
+    _ => 'Check-in · ${widget.mission?.title ?? ''}',
+  };
+
+  List<String> get _quickReplies => switch (_call.stage) {
+    'capture' => const [
+      'Fill the car up before I leave at 7 tomorrow morning',
+      'Post my parcel, the shop shuts in 20 minutes',
+    ],
+    'final' => const ["It's done", 'Not done', "I'm on it right now"],
+    _ => const ['On it now', 'Not started', 'Ring me in 10', 'Stand down'],
+  };
+
   @override
   Widget build(BuildContext context) {
     final call = _call.state;
@@ -157,6 +260,7 @@ class _CallScreenState extends State<CallScreen> {
     ];
     final recent = lines.length > 6 ? lines.sublist(lines.length - 6) : lines;
     final elapsed = DateTime.now().difference(_startedAt);
+    final typing = call.canType;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -176,17 +280,19 @@ class _CallScreenState extends State<CallScreen> {
                 ),
                 const SizedBox(height: 12),
                 CircleAvatar(
-                  radius: 44,
+                  radius: 36,
                   backgroundColor: _pack.color,
                   child: Text(
                     _pack.name.characters.first,
-                    style: text.displaySmall?.copyWith(color: Colors.white),
+                    style: text.headlineMedium?.copyWith(color: Colors.white),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(_pack.name, style: text.headlineMedium),
+                const SizedBox(height: 8),
+                Text(_pack.name, style: text.headlineSmall),
                 Text(
-                  '${widget.mission.dossier.codename} · ${countdown(elapsed)}',
+                  '$_heading · ${countdown(elapsed)}',
+                  key: const Key('call-heading'),
+                  textAlign: TextAlign.center,
                   style: text.titleSmall,
                 ),
                 const SizedBox(height: 8),
@@ -196,7 +302,7 @@ class _CallScreenState extends State<CallScreen> {
                   textAlign: TextAlign.center,
                   style: text.bodyLarge,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Expanded(
                   child: ListView(
                     reverse: true,
@@ -208,8 +314,12 @@ class _CallScreenState extends State<CallScreen> {
                 ),
                 if (call.partial.isNotEmpty)
                   Text('"${call.partial}"', style: text.bodyMedium),
-                if (call.canType)
-                  _TypeBar(controller: _typed, onSend: _sendTyped),
+                if (typing)
+                  _TypeBar(
+                    controller: _typed,
+                    replies: _quickReplies,
+                    onSend: _sendTyped,
+                  ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -225,19 +335,23 @@ class _CallScreenState extends State<CallScreen> {
                         label: const Text('Hang up'),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const Key('done'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.green.shade700,
-                          foregroundColor: Colors.white,
+                    if (_call.stage != 'capture' && !widget.knownSuccess) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          key: const Key('done'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.green.shade700,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: _ending || call.result != null
+                              ? null
+                              : _done,
+                          icon: const Icon(Icons.check),
+                          label: const Text("It's done"),
                         ),
-                        onPressed: _ending ? null : _done,
-                        icon: const Icon(Icons.check),
-                        label: const Text("It's done"),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],
@@ -275,21 +389,34 @@ class _Bubble extends StatelessWidget {
 }
 
 class _TypeBar extends StatelessWidget {
-  const _TypeBar({required this.controller, required this.onSend});
+  const _TypeBar({
+    required this.controller,
+    required this.replies,
+    required this.onSend,
+  });
 
   final TextEditingController controller;
+  final List<String> replies;
   final void Function([String? text]) onSend;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final reply in const ['On my way', 'Give me 5', 'Driving'])
-              ActionChip(label: Text(reply), onPressed: () => onSend(reply)),
-          ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final reply in replies)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ActionChip(
+                    label: Text(reply),
+                    onPressed: () => onSend(reply),
+                  ),
+                ),
+            ],
+          ),
         ),
         Row(
           children: [

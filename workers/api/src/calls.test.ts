@@ -1,8 +1,9 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_CALL_MINUTES, handleCall, type CallBrief } from "./calls";
+import { MAX_CALL_MINUTES, handleCall, handleCallTool, type CallBrief } from "./calls";
 import type { LiveKitEnv } from "./livekit";
-import { CALL_RULES } from "./prompts/shared";
+import { CORE } from "./prompts/shared";
+import { STAGE_BRIEFS, endCall, fileMission } from "./prompts/stages";
 import { newInstall } from "./testing";
 
 const URL = "https://build40for40.com/day21/api/v1/calls";
@@ -11,24 +12,25 @@ let ips = 0;
 
 const body = {
   handler: "mum",
-  rung: "final_call",
+  stage: "check_in",
   now: "2026-11-30T12:00:00.000Z",
+  purpose: "Ask whether the car is at the pump yet.",
   mission: {
-    codename: "SILVER KITE",
-    objective: "Fill the tank before the school run",
+    title: "SILVER KITE",
+    goal: "Fill the tank before the school run",
     deadline: "2026-11-30T16:00:00.000Z",
-    last_safe_moment: "2026-11-30T15:30:00.000Z",
-    trap: "The warning light has been on since Friday.",
     stakes: "The car stops on the bypass with the kids in it.",
     intel: "The supermarket pumps are quietest before three.",
     briefed_at: "2026-11-30T09:00:00.000Z",
+    check_ins: [],
+    notes: [],
   },
 };
 
-function callRequest(payload: unknown, { install = newInstall() }: { install?: string | null } = {}) {
+function callRequest(payload: unknown, { install = newInstall(), path = "" }: { install?: string | null; path?: string } = {}) {
   const headers = new Headers({ "Content-Type": "application/json", "CF-Connecting-IP": `198.51.100.${++ips % 250}` });
   if (install !== null) headers.set("X-Install-Id", install);
-  return new Request(URL, { method: "POST", headers, body: JSON.stringify(payload) });
+  return new Request(URL + path, { method: "POST", headers, body: JSON.stringify(payload) });
 }
 
 /** Stands in for LiveKit's dispatch API. Any other fetch fails the test. */
@@ -75,11 +77,11 @@ describe("POST /calls", () => {
     const { room, agent_name, brief } = dispatches[0];
     expect(room).toBe(out.room);
     expect(agent_name).toBe("day21-voice");
-    expect(brief).toMatchObject({ v: 1, stack: "claude-elevenlabs", handler: "mum", rung: "final_call", max_minutes: MAX_CALL_MINUTES });
-    expect(brief.instructions).toContain(CALL_RULES);
-    expect(brief.instructions).toContain("SILVER KITE");
-    expect(brief.instructions).toContain("The car stops on the bypass with the kids in it.");
-    expect(brief.completion_tool.name).toBe("mission_accomplished");
+    expect(brief).toMatchObject({ v: 2, stack: "claude-elevenlabs", handler: "mum", stage: "check_in", max_minutes: MAX_CALL_MINUTES });
+    for (const layer of [CORE, STAGE_BRIEFS.check_in, "SILVER KITE", "The car stops on the bypass with the kids in it.", "Ask whether the car is at the pump yet."]) {
+      expect(brief.instructions).toContain(layer);
+    }
+    expect(brief.tool).toEqual({ name: endCall.name, description: endCall.description, input_schema: endCall.input_schema });
     expect(brief.elevenlabs_voice_id).toBeTruthy();
 
     const claims = JSON.parse(atob(out.participant_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
@@ -99,6 +101,50 @@ describe("POST /calls", () => {
     fakeLiveKit(() => new Response("down", { status: 503 }));
     expect(await failure(handleCall(callRequest(body, { install: null }), live))).toMatchObject({ status: 400, body: { error: "install_id_required" } });
     expect(await failure(handleCall(callRequest({ ...body, mission: {} }), live))).toMatchObject({ status: 400, body: { error: "invalid_turn" } });
+    expect(await failure(handleCall(callRequest({ ...body, stage: "brief" }), live))).toMatchObject({ status: 400, body: { error: "invalid_turn" } });
     expect(await failure(handleCall(callRequest(body), live))).toMatchObject({ status: 502, body: { error: "call_unreachable" } });
+  });
+
+  it("briefs a capture call with no mission, and hands over the filing tool", async () => {
+    const dispatches = fakeLiveKit();
+    await handleCall(callRequest({ handler: "mum", stage: "capture", now: body.now, first_call: true, recent_titles: ["BRASS OTTER"] }), live);
+    const { brief } = dispatches[0];
+    expect(brief.stage).toBe("capture");
+    expect(brief.tool.name).toBe(fileMission.name);
+    expect(brief.instructions).toContain(STAGE_BRIEFS.capture);
+    expect(brief.instructions).toContain("BRASS OTTER");
+  });
+});
+
+describe("POST /calls/tool", () => {
+  const tool = (payload: unknown, init?: { install?: string | null }) => handleCallTool(callRequest(payload, { ...init, path: "/tool" }), env);
+
+  it("turns each stage's tool input into the event a turn would stream", async () => {
+    const filed = await tool({
+      stage: "capture",
+      now: body.now,
+      input: { title: "silver kite", goal: "Fill the tank", deadline_day: "today", deadline_time: "16:00", stakes: "", intel: "", check_ins: [{ day: "today", time: "14:00", line: "Pick up.", purpose: "Ask." }], read_back: "Agent." },
+    });
+    expect(await filed.json()).toEqual({
+      event: { type: "mission", mission: { title: "SILVER KITE", goal: "Fill the tank", deadline: "2026-11-30T16:00:00.000Z", stakes: "", intel: "", check_ins: [{ at: "2026-11-30T14:00:00.000Z", line: "Pick up.", purpose: "Ask." }] } },
+    });
+
+    const ended = await tool({ stage: "check_in", now: body.now, deadline: body.mission.deadline, input: { outcome: "continuing", note: "At the pump.", next_check_in_day: "today", next_check_in_time: "12:30" } });
+    expect(await ended.json()).toEqual({ event: { type: "end_call", outcome: "continuing", note: "At the pump.", next_check_in: "2026-11-30T12:30:00.000Z" } });
+
+    const closed = await tool({ stage: "final", now: body.now, input: { outcome: "success", debrief: "Tank full, Agent." } });
+    expect(await closed.json()).toEqual({ event: { type: "close", outcome: "success", debrief: "Tank full, Agent." } });
+  });
+
+  it("answers 422 for input the handler should fix, and 400 for a request that's wrong", async () => {
+    expect(await failure(tool({ stage: "final", now: body.now, input: { outcome: "draw" } }))).toMatchObject({ status: 422, body: { error: "tool_invalid" } });
+    expect(await failure(tool({ stage: "check_in", now: body.now, input: { outcome: "done" } }))).toMatchObject({ status: 400, body: { error: "invalid_tool" } });
+    expect(await failure(tool({ stage: "brief", now: body.now, input: {} }))).toMatchObject({ status: 400, body: { error: "invalid_tool" } });
+    expect(await failure(tool({ stage: "final", now: body.now, input: {} }, { install: null }))).toMatchObject({ status: 400, body: { error: "install_id_required" } });
+  });
+
+  it("is reachable through the router", async () => {
+    const response = await exports.default.fetch(callRequest({ stage: "final", now: body.now, input: { outcome: "failure", debrief: "The clock won." } }, { path: "/tool" }));
+    expect(await response.json()).toMatchObject({ event: { type: "close", outcome: "failure" } });
   });
 });
