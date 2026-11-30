@@ -175,4 +175,58 @@ void main() {
   test('Mission keeps its dossier type for the call', () {
     expect(maya().dossier, isA<Dossier>());
   });
+
+  group('startCall', () {
+    test('posts the mission and reads the way into the room', () async {
+      late http.Request sent;
+      final api = client((request) async {
+        sent = request;
+        return http.Response(
+          jsonEncode({
+            'server_url': 'wss://fake-project.livekit.example',
+            'participant_token': 'fake.join.token',
+            'room': 'day21-fake',
+            'stack': 'claude-elevenlabs',
+          }),
+          200,
+        );
+      });
+      final ticket = await api.startCall(
+        handlerId: 'mum',
+        rung: 'final_call',
+        mission: maya(),
+        now: DateTime.utc(2026, 11, 30, 15, 31),
+        stack: 'claude-elevenlabs',
+      );
+      expect(sent.url.path, '/day21/api/v1/calls');
+      expect(sent.headers['X-Install-Id'], 'fake-install-0001');
+      final body = jsonDecode(sent.body) as Map<String, Object?>;
+      expect(body['rung'], 'final_call');
+      expect(body['stack'], 'claude-elevenlabs');
+      expect((body['mission'] as Map)['codename'], maya().dossier.codename);
+      expect(ticket.serverUrl, 'wss://fake-project.livekit.example');
+      expect(ticket.participantToken, 'fake.join.token');
+      expect(ticket.stack, 'claude-elevenlabs');
+    });
+
+    test('leaves the stack to the Worker, and reports its errors', () async {
+      late http.Request sent;
+      final api = client((request) async {
+        sent = request;
+        return http.Response(jsonEncode({'error': 'calls_offline'}), 503);
+      });
+      await expectLater(
+        api.startCall(
+          handlerId: 'mum',
+          rung: 'brief',
+          mission: maya(),
+          now: DateTime.utc(2026, 11, 30, 15, 31),
+        ),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'calls_offline'),
+        ),
+      );
+      expect(jsonDecode(sent.body) as Map, isNot(contains('stack')));
+    });
+  });
 }

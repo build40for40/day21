@@ -79,6 +79,22 @@ class CallLine {
   };
 }
 
+/// Where to join a live call, and the short-lived token that lets this phone
+/// into that one room.
+class CallTicket {
+  const CallTicket({
+    required this.serverUrl,
+    required this.participantToken,
+    required this.stack,
+  });
+
+  final String serverUrl;
+  final String participantToken;
+
+  /// Which models the handler is speaking with on this call.
+  final String stack;
+}
+
 /// The day21 Worker at `/day21/api/v1`. Every failure is an [ApiException].
 class ApiClient {
   ApiClient({
@@ -129,6 +145,46 @@ class ApiClient {
     }
     final json = jsonDecode(response.body) as Map<String, Object?>;
     return Dossier.fromJson(json['dossier'] as Map<String, Object?>);
+  }
+
+  /// Opens a live call: the Worker sends the handler into a room with the
+  /// briefing and returns the way in. [stack] asks for particular models.
+  Future<CallTicket> startCall({
+    required String handlerId,
+    required String rung,
+    required Mission mission,
+    required DateTime now,
+    String? stack,
+  }) async {
+    final http.Response response;
+    try {
+      response = await _http
+          .post(
+            Uri.parse('$base/calls'),
+            headers: _headers,
+            body: jsonEncode({
+              'handler': handlerId,
+              'rung': rung,
+              'now': now.toUtc().toIso8601String(),
+              'mission': mission.toCallJson(),
+              'stack': ?stack,
+            }),
+          )
+          .timeout(timeout);
+    } on TimeoutException {
+      throw const ApiException('network');
+    } on http.ClientException {
+      throw const ApiException('network');
+    }
+    if (response.statusCode != 200) {
+      throw ApiException.fromResponse(response.statusCode, response.body);
+    }
+    final json = jsonDecode(response.body) as Map<String, Object?>;
+    return CallTicket(
+      serverUrl: json['server_url'] as String,
+      participantToken: json['participant_token'] as String,
+      stack: json['stack'] as String? ?? '',
+    );
   }
 
   /// Streams one handler turn on the call.
