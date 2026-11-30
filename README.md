@@ -13,7 +13,7 @@ apps/mobile/          Flutter app: the briefing call, mission screen, alarms, ch
   lib/voice/          VoiceService and its two providers: the original Worker call and LiveKit (see docs/livekit.md)
   lib/ui/             screens
 workers/api/          Worker at build40for40.com/day21/api/v1: missions/turn (SSE, three stages), calls (LiveKit), speech, health; evals/ for the prompts
-workers/api/landing/  The landing page, served by the same Worker at build40for40.com/day21/
+workers/api/landing/  The landing page, served by the same Worker at build40for40.com/spectrum/
   src/prompts/        shared call rules and the handler personas
   src/voices.json     each handler's voice, stings and line pools
 agents/voice/         The LiveKit agent that speaks as the handler on a live call, and its table of voice stacks
