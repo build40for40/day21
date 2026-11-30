@@ -61,7 +61,7 @@ class MissionStore {
   final Random _random;
 
   late String installId;
-  String? packId;
+  String? handlerId;
   Mission? current;
   List<Mission> history = [];
 
@@ -74,7 +74,7 @@ class MissionStore {
       json = const {};
     }
     installId = json['install_id'] as String? ?? _newInstallId();
-    packId = json['pack'] as String?;
+    handlerId = json['handler'] as String?;
     final open = json['current'];
     current = open is Map<String, Object?> ? Mission.fromJson(open) : null;
     history = [
@@ -87,14 +87,14 @@ class MissionStore {
   Future<void> save() => _file.write(
     jsonEncode({
       'install_id': installId,
-      'pack': packId,
+      'handler': handlerId,
       'current': current?.toJson(),
       'history': [for (final m in history) m.toJson()],
     }),
   );
 
-  Future<void> choosePack(String id) async {
-    packId = id;
+  Future<void> chooseHandler(String id) async {
+    handlerId = id;
     await save();
   }
 

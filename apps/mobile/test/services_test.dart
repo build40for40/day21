@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:day21/api/api_client.dart';
 import 'package:day21/escalation/alerts.dart';
+import 'package:day21/handlers/handler.dart';
+import 'package:day21/handlers/handlers.dart';
 import 'package:day21/mission/mission.dart';
 import 'package:day21/mission/uk_time.dart';
 import 'package:day21/services.dart';
@@ -63,7 +65,7 @@ void main() {
   test('standing down cancels everything with no shame', () async {
     final (controller, escalation) = await started();
     final line = await controller.standDown();
-    expect(line, contains('Standing down'));
+    expect(wren.lines[LineRung.standDown], contains(line));
     expect(escalation.scheduled, isEmpty);
     expect(controller.mission, isNull);
     expect(controller.history.single.status, MissionStatus.stoodDown);

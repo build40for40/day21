@@ -19,7 +19,7 @@ Future<MissionController> launch(
   WidgetTester tester, {
   FakeWorker? worker,
   FakeEscalation? escalation,
-  String? packId = 'spy',
+  String? handlerId = 'wren',
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 1;
@@ -27,7 +27,7 @@ Future<MissionController> launch(
   final controller = await fakeController(
     worker: worker,
     escalation: escalation,
-    packId: packId,
+    handlerId: handlerId,
   );
   await tester.pumpWidget(Day21App(controller: controller));
   await settle(tester);
@@ -36,7 +36,7 @@ Future<MissionController> launch(
 
 Future<void> briefAndAccept(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('brief')), 'pick up Maya at 4');
-  await tester.tap(find.text('Brief Juniper'));
+  await tester.tap(find.text('Brief Wren'));
   await settle(tester);
   expect(find.text('SILVER KITE'), findsOneWidget);
   await tester.tap(find.text('Accept mission'));
@@ -47,14 +47,13 @@ void main() {
   setUpAll(initUkTime);
 
   testWidgets('starts by choosing a handler', (tester) async {
-    await launch(tester, packId: null);
+    await launch(tester, handlerId: null);
     expect(find.text('Choose your handler'), findsOneWidget);
-    for (final name in ['Juniper', 'ORLA', 'Gaffer Moss', 'Old Bramble']) {
-      expect(find.text(name), findsOneWidget);
-    }
-    await tester.tap(find.text('Gaffer Moss'));
+    expect(find.text('Wren'), findsOneWidget);
+    expect(find.text('Hale'), findsOneWidget);
+    await tester.tap(find.text('Hale'));
     await settle(tester);
-    expect(find.text('Gaffer Moss is listening'), findsOneWidget);
+    expect(find.text('Hale is listening'), findsOneWidget);
   });
 
   testWidgets('a brief becomes a dossier, then a live mission', (tester) async {
@@ -69,7 +68,7 @@ void main() {
 
     expect(find.byKey(const Key('countdown')), findsOneWidget);
     expect(find.text('3h 30m'), findsOneWidget);
-    expect(find.text('Call Juniper'), findsOneWidget);
+    expect(find.text('Call Wren'), findsOneWidget);
     expect(find.text('Mission complete'), findsOneWidget);
     expect(find.text('Stand down'), findsOneWidget);
     expect(escalation.scheduled, isNotEmpty);
@@ -78,7 +77,7 @@ void main() {
   testWidgets('shows why a brief failed', (tester) async {
     await launch(tester, worker: FakeWorker(briefStatus: 422));
     await tester.enterText(find.byKey(const Key('brief')), 'hmm');
-    await tester.tap(find.text('Brief Juniper'));
+    await tester.tap(find.text('Brief Wren'));
     await settle(tester);
     expect(find.text('Say what and when.'), findsOneWidget);
   });
@@ -111,13 +110,13 @@ void main() {
         dossier: fakeDossierJson,
         turns: const [
           ScriptedTurn('Agent. Intel is fresh. Shoes on?'),
-          ScriptedTurn('Clean op. Juniper out.', complete: true),
+          ScriptedTurn('Clean op. Wren out.', complete: true),
         ],
       ),
       escalation: escalation,
     );
     await briefAndAccept(tester);
-    await tester.tap(find.text('Call Juniper'));
+    await tester.tap(find.text('Call Wren'));
     await settle(tester);
     expect(find.text('SECURE LINE'), findsOneWidget);
     expect(find.text('Agent. Intel is fresh. Shoes on?'), findsOneWidget);
@@ -125,7 +124,7 @@ void main() {
     await tester.tap(find.byKey(const Key('done')));
     await settle(tester);
     expect(find.text('MISSION REPORT'), findsOneWidget);
-    expect(find.text('"Clean op. Juniper out."'), findsOneWidget);
+    expect(find.text('"Clean op. Wren out."'), findsOneWidget);
     expect(escalation.cancelled, greaterThan(0));
 
     await tester.tap(find.text('Brief the next one'));
@@ -144,11 +143,11 @@ void main() {
       escalation: escalation,
     );
     await briefAndAccept(tester);
-    await tester.tap(find.text('Call Juniper'));
+    await tester.tap(find.text('Call Wren'));
     await settle(tester);
     await tester.tap(find.byKey(const Key('hang-up')));
     await settle(tester);
     expect(escalation.scheduled.last.payload.rung, 'call_back');
-    expect(find.text('Call Juniper'), findsOneWidget);
+    expect(find.text('Call Wren'), findsOneWidget);
   });
 }

@@ -42,15 +42,17 @@ void main() {
       });
       final dossier = await api.brief(
         text: 'pick up Maya at 4',
-        packId: 'spy',
+        handlerId: 'wren',
         now: DateTime.utc(2026, 11, 30, 12),
+        recentCodenames: ['COPPER FINCH'],
       );
       expect(sent.url.path, '/day21/api/v1/missions/brief');
       expect(sent.headers['X-Install-Id'], 'fake-install-0001');
       expect(jsonDecode(sent.body), {
         'text': 'pick up Maya at 4',
-        'pack': 'spy',
+        'handler': 'wren',
         'now': '2026-11-30T12:00:00.000Z',
+        'recent_codenames': ['COPPER FINCH'],
       });
       expect(dossier.codename, 'SILVER KITE');
       expect(dossier.deadline, DateTime.utc(2026, 11, 30, 16));
@@ -64,7 +66,7 @@ void main() {
         ),
       );
       await expectLater(
-        api.brief(text: 'x', packId: 'spy', now: DateTime.utc(2026)),
+        api.brief(text: 'x', handlerId: 'wren', now: DateTime.utc(2026)),
         throwsA(
           isA<ApiException>()
               .having((e) => e.code, 'code', 'daily_cap')
@@ -76,7 +78,7 @@ void main() {
     test('reports no connection as network', () async {
       final api = client((_) async => throw http.ClientException('offline'));
       await expectLater(
-        api.brief(text: 'x', packId: 'spy', now: DateTime.utc(2026)),
+        api.brief(text: 'x', handlerId: 'wren', now: DateTime.utc(2026)),
         throwsA(isA<ApiException>().having((e) => e.code, 'code', 'network')),
       );
     });
@@ -100,7 +102,7 @@ void main() {
       });
       final events = await api
           .turn(
-            packId: 'spy',
+            handlerId: 'wren',
             rung: 'final_call',
             mission: maya(),
             lines: const [CallLine.handler('Status?'), CallLine.agent('Done')],
@@ -133,7 +135,7 @@ void main() {
       await expectLater(
         api
             .turn(
-              packId: 'spy',
+              handlerId: 'wren',
               rung: 'nudge',
               mission: maya(),
               lines: const [],
@@ -158,7 +160,7 @@ void main() {
       await expectLater(
         api
             .turn(
-              packId: 'spy',
+              handlerId: 'wren',
               rung: 'nudge',
               mission: maya(),
               lines: const [],

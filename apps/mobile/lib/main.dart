@@ -6,7 +6,7 @@ import 'api/api_client.dart';
 import 'config.dart';
 import 'escalation/alerts.dart';
 import 'escalation/escalation.dart';
-import 'handlers/packs.dart';
+import 'handlers/handlers.dart';
 import 'mission/mission_store.dart';
 import 'mission/uk_time.dart';
 import 'services.dart';
@@ -102,11 +102,11 @@ class _Day21AppState extends State<Day21App> {
     return ListenableBuilder(
       listenable: _c,
       builder: (context, _) {
-        final pack = _c.pack;
+        final handler = _c.handler;
         return MaterialApp(
           title: 'Day21',
           debugShowCheckedModeBanner: false,
-          theme: missionTheme(pack?.color ?? spyPack.color),
+          theme: missionTheme(handler?.color ?? wren.color),
           navigatorKey: _c.navigatorKey,
           scaffoldMessengerKey: _c.messengerKey,
           home: Home(controller: _c),
@@ -135,7 +135,7 @@ class Home extends StatelessWidget {
             onDone: controller.dismissDebrief,
           );
         }
-        if (controller.pack == null) {
+        if (controller.handler == null) {
           return HandlerPickerScreen(controller: controller);
         }
         if (controller.mission?.isOpen ?? false) {

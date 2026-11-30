@@ -19,12 +19,12 @@ void main() {
     final file = MemoryJsonFile();
     final store = MissionStore(file);
     await store.load();
-    await store.choosePack('quest');
+    await store.chooseHandler('hale');
     await store.open(maya());
 
     final reloaded = MissionStore(file);
     await reloaded.load();
-    expect(reloaded.packId, 'quest');
+    expect(reloaded.handlerId, 'hale');
     expect(reloaded.current?.dossier.codename, 'SILVER KITE');
 
     await reloaded.close(

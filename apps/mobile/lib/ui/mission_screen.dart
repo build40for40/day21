@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../handlers/packs.dart';
+import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import '../services.dart';
@@ -150,7 +150,7 @@ class _MissionScreenState extends State<MissionScreen> {
   Widget build(BuildContext context) {
     final mission = _c.mission;
     if (mission == null) return const SizedBox.shrink();
-    final pack = packById(mission.packId);
+    final pack = handlerById(mission.handlerId);
     final d = mission.dossier;
     final now = _c.now;
     final toSafe = d.lastSafeMoment.difference(now);

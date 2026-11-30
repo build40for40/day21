@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:day21/escalation/alerts.dart';
 import 'package:day21/escalation/escalation.dart';
-import 'package:day21/handlers/handler_pack.dart';
+import 'package:day21/handlers/handler.dart';
 import 'package:day21/mission/ladder.dart';
 import 'package:day21/mission/mission.dart';
 import 'package:day21/mission/mission_store.dart';
@@ -24,11 +24,7 @@ class FakeEscalation implements Escalation {
   Future<void> requestPermissions() async => permissionsAsked++;
 
   @override
-  Future<void> schedule(
-    Mission mission,
-    HandlerPack pack, {
-    DateTime? now,
-  }) async {
+  Future<void> schedule(Mission mission, Handler pack, {DateTime? now}) async {
     scheduled
       ..clear()
       ..addAll(
@@ -48,7 +44,7 @@ class FakeEscalation implements Escalation {
   @override
   Future<void> scheduleCallBack(
     Mission mission,
-    HandlerPack pack, {
+    Handler pack, {
     DateTime? now,
   }) async {
     final at = callBackAt(
@@ -87,11 +83,11 @@ Future<MissionController> fakeController({
   FakeWorker? worker,
   FakeEscalation? escalation,
   DateTime? now,
-  String? packId = 'spy',
+  String? handlerId = 'wren',
 }) async {
   final store = MissionStore(MemoryJsonFile());
   await store.load();
-  store.packId = packId;
+  store.handlerId = handlerId;
   final clock = now ?? DateTime.utc(2026, 11, 30, 12);
   return MissionController(
     Services(

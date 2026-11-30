@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-import '../handlers/handler_pack.dart';
+import '../handlers/handler.dart';
 import '../mission/ladder.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
@@ -19,12 +19,12 @@ abstract interface class Escalation {
   Future<void> requestPermissions();
 
   /// Replaces whatever was scheduled with the ladder for [mission].
-  Future<void> schedule(Mission mission, HandlerPack pack, {DateTime? now});
+  Future<void> schedule(Mission mission, Handler handler, {DateTime? now});
 
   /// The handler rings back shortly, after she hung up before it was done.
   Future<void> scheduleCallBack(
     Mission mission,
-    HandlerPack pack, {
+    Handler handler, {
     DateTime? now,
   });
 
@@ -106,7 +106,7 @@ class LocalEscalation implements Escalation {
   @override
   Future<void> schedule(
     Mission mission,
-    HandlerPack pack, {
+    Handler handler, {
     DateTime? now,
   }) async {
     await init();
@@ -117,7 +117,7 @@ class LocalEscalation implements Escalation {
       lastSafeMoment: mission.dossier.lastSafeMoment,
       committedSlot: mission.committedSlot,
     );
-    for (final alert in alertsFor(mission, pack, rungs)) {
+    for (final alert in alertsFor(mission, handler, rungs)) {
       await _show(alert);
     }
   }
@@ -125,7 +125,7 @@ class LocalEscalation implements Escalation {
   @override
   Future<void> scheduleCallBack(
     Mission mission,
-    HandlerPack pack, {
+    Handler handler, {
     DateTime? now,
   }) async {
     await init();
@@ -133,7 +133,7 @@ class LocalEscalation implements Escalation {
       now: now ?? DateTime.now(),
       deadline: mission.dossier.deadline,
     );
-    if (at != null) await _show(callBackAlert(mission, pack, at));
+    if (at != null) await _show(callBackAlert(mission, handler, at));
   }
 
   @override
@@ -143,26 +143,33 @@ class LocalEscalation implements Escalation {
   }
 
   Future<void> _show(PlannedAlert alert) async {
-    final android = alert.fullScreen
-        ? const AndroidNotificationDetails(
-            'mission_call',
-            'Mission calls',
-            channelDescription: 'Your handler calling about the final window',
+    final channel = alert.channel;
+    final sound = channel.sound;
+    final voice = sound == null
+        ? null
+        : RawResourceAndroidNotificationSound(sound);
+    final android = channel.isCall
+        ? AndroidNotificationDetails(
+            channel.id,
+            channel.name,
+            channelDescription: channel.description,
             importance: Importance.max,
             priority: Priority.max,
             category: AndroidNotificationCategory.call,
             fullScreenIntent: true,
             audioAttributesUsage: AudioAttributesUsage.alarm,
+            sound: voice,
             ongoing: true,
             autoCancel: false,
           )
-        : const AndroidNotificationDetails(
-            'mission_nudges',
-            'Check-ins and nudges',
-            channelDescription: 'Your handler checking in before the deadline',
+        : AndroidNotificationDetails(
+            channel.id,
+            channel.name,
+            channelDescription: channel.description,
             importance: Importance.high,
             priority: Priority.high,
             category: AndroidNotificationCategory.reminder,
+            sound: voice,
           );
     final details = NotificationDetails(
       android: android,

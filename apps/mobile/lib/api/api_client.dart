@@ -98,11 +98,12 @@ class ApiClient {
     'X-Install-Id': installId(),
   };
 
-  /// Turns what she typed into a dossier, in [packId]'s voice.
+  /// Turns what she typed into a dossier, in [handlerId]'s voice.
   Future<Dossier> brief({
     required String text,
-    required String packId,
+    required String handlerId,
     required DateTime now,
+    List<String> recentCodenames = const [],
   }) async {
     final http.Response response;
     try {
@@ -112,8 +113,9 @@ class ApiClient {
             headers: _headers,
             body: jsonEncode({
               'text': text,
-              'pack': packId,
+              'handler': handlerId,
               'now': now.toUtc().toIso8601String(),
+              'recent_codenames': recentCodenames,
             }),
           )
           .timeout(timeout);
@@ -131,7 +133,7 @@ class ApiClient {
 
   /// Streams one handler turn on the call.
   Stream<TurnEvent> turn({
-    required String packId,
+    required String handlerId,
     required String rung,
     required Mission mission,
     required List<CallLine> lines,
@@ -141,7 +143,7 @@ class ApiClient {
     final request = http.Request('POST', Uri.parse('$base/missions/turn'))
       ..headers.addAll(_headers)
       ..body = jsonEncode({
-        'pack': packId,
+        'handler': handlerId,
         'rung': rung,
         'now': now.toUtc().toIso8601String(),
         'mission': mission.toCallJson(),

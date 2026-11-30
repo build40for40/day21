@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../call/mission_session.dart';
-import '../handlers/handler_pack.dart';
+import '../handlers/handler.dart';
 import 'audio_io.dart';
 import 'local/platform_audio_io.dart';
 import 'local/platform_text_to_speech.dart';
@@ -46,10 +46,20 @@ class VoiceConfig {
   final bool lightModels;
 }
 
+/// Builds a handler's character voice around the on-device [fallback].
+/// This is the seam for the voice branch's `WorkerTextToSpeech`, which
+/// streams the handler's ElevenLabs voice from the Worker's `/speech` route
+/// and falls back to [fallback] on any error.
+typedef CharacterVoice = TextToSpeech Function(
+  Handler handler,
+  TextToSpeech fallback,
+);
+
 /// The handler's ears and mouth: the engines picked by [VoiceConfig], the
 /// models they need, and a [VoiceLoop] for each call. Speech is recognised
-/// on the phone; the handler speaks through the phone's own voice, tuned
-/// per pack.
+/// on the phone. The handler speaks through [CharacterVoice] when one is
+/// given, and otherwise through the phone's own voice, tuned per handler,
+/// which on its own makes every handler sound much the same.
 class Voice {
   Voice({
     required this.audio,
@@ -61,7 +71,11 @@ class Voice {
   });
 
   /// The one place engines are chosen.
-  factory Voice.fromConfig(VoiceConfig config, {http.Client? httpClient}) {
+  factory Voice.fromConfig(
+    VoiceConfig config, {
+    http.Client? httpClient,
+    CharacterVoice? characterVoice,
+  }) {
     switch (config.engine) {
       case VoiceEngine.local:
         final downloader = ModelDownloader(
@@ -77,11 +91,14 @@ class Voice {
         return Voice(
           audio: PlatformAudioIO(),
           speechToText: stt,
-          textToSpeechFor: (voice) => PlatformTextToSpeech(
-            language: voice.language,
-            rate: voice.rate,
-            pitch: voice.pitch,
-          ),
+          textToSpeechFor: (handler) {
+            final onDevice = PlatformTextToSpeech(
+              language: handler.voice.language,
+              rate: handler.voice.rate,
+              pitch: handler.voice.pitch,
+            );
+            return characterVoice?.call(handler, onDevice) ?? onDevice;
+          },
           settings: VoiceLoopSettings(
             duplex: config.duplex,
             echoCancel: config.duplex == DuplexMode.full || Platform.isAndroid,
@@ -96,7 +113,7 @@ class Voice {
   final SpeechToText speechToText;
 
   /// A voice for each handler.
-  final TextToSpeech Function(HandlerVoice voice) textToSpeechFor;
+  final TextToSpeech Function(Handler handler) textToSpeechFor;
   final VoiceLoopSettings settings;
 
   /// What has to be downloaded before the first [VoiceLoop.start].
@@ -114,11 +131,12 @@ class Voice {
       downloader?.download(models) ??
       Stream.value(const DownloadProgress(received: 0, total: 0));
 
-  /// A voice loop for [session] in [pack]'s voice. Start it once [isReady].
-  VoiceLoop loopFor(MissionSession session, HandlerPack pack) => VoiceLoop(
+  /// A voice loop for [session] in [handler]'s voice. Start it once
+  /// [isReady].
+  VoiceLoop loopFor(MissionSession session, Handler handler) => VoiceLoop(
     audio: audio,
     speechToText: speechToText,
-    textToSpeech: textToSpeechFor(pack.voice),
+    textToSpeech: textToSpeechFor(handler),
     session: session,
     settings: settings,
   );

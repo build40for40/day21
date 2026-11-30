@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../handlers/handler_pack.dart';
-import '../handlers/packs.dart';
+import '../handlers/handler.dart';
+import '../handlers/handlers.dart';
 import '../services.dart';
 
 /// Step one: pick who's on the other end of the line.
@@ -26,12 +26,12 @@ class HandlerPickerScreen extends StatelessWidget {
               style: text.bodyLarge,
             ),
             const SizedBox(height: 20),
-            for (final pack in handlerPacks)
+            for (final pack in handlers)
               _PackCard(
                 pack: pack,
-                selected: controller.pack?.id == pack.id,
+                selected: controller.handler?.id == pack.id,
                 onTap: () async {
-                  await controller.choosePack(pack);
+                  await controller.chooseHandler(pack);
                   if (context.mounted && Navigator.of(context).canPop()) {
                     Navigator.of(context).pop();
                   }
@@ -51,7 +51,7 @@ class _PackCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final HandlerPack pack;
+  final Handler pack;
   final bool selected;
   final VoidCallback onTap;
 
@@ -88,7 +88,7 @@ class _PackCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(pack.name, style: text.titleLarge),
-                    Text(pack.genre, style: text.labelLarge),
+                    Text(pack.packName, style: text.labelLarge),
                     const SizedBox(height: 4),
                     Text(pack.tagline, style: text.bodyMedium),
                   ],

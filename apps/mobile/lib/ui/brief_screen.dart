@@ -54,7 +54,7 @@ class _BriefScreenState extends State<BriefScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pack = widget.controller.pack!;
+    final pack = widget.controller.handler!;
     final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(

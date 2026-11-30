@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../handlers/packs.dart';
+import '../handlers/handler.dart';
+import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import 'theme.dart';
@@ -16,7 +17,7 @@ class DebriefScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pack = packById(mission.packId);
+    final pack = handlerById(mission.handlerId);
     final text = Theme.of(context).textTheme;
     final taken = mission.timeTaken;
     final photo = mission.photoPath;
@@ -57,7 +58,7 @@ class DebriefScreen extends StatelessWidget {
                   children: [
                     Label('From ${pack.name}'),
                     Text(
-                      '"${mission.debriefLine ?? pack.lines.debrief}"',
+                      '"${mission.debriefLine ?? LinePicker(pack.lines, mission.id).next(LineRung.debrief)}"',
                       style: text.titleMedium?.copyWith(
                         fontStyle: FontStyle.italic,
                       ),

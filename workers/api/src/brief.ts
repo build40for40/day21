@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { MODEL } from "./claude";
 import { HttpError, instant, isPlainObject, text } from "./http";
-import { PERSONAS, isPackId, type PackId } from "./prompts/personas";
+import { PERSONAS, isHandlerId, type HandlerId } from "./prompts/personas";
 import { BRIEF_RULES } from "./prompts/shared";
 import { fromLondonWall, londonSpoken, londonWall } from "./time";
 
@@ -10,8 +10,10 @@ const MAX_HORIZON_MS = 24 * 60 * 60_000;
 
 export interface BriefRequest {
   text: string;
-  pack: PackId;
+  handler: HandlerId;
   now: Date;
+  /** Codenames from her last few missions, so each one gets a fresh one. */
+  recentCodenames: string[];
 }
 
 /** What the app gets back: a dossier with real instants (UTC ISO) for the phone to schedule against. */
@@ -44,13 +46,16 @@ export const dossierSchema = {
 } as const;
 
 export function parseBriefRequest(input: unknown): BriefRequest {
-  if (!isPlainObject(input)) throw new HttpError(400, "invalid_brief", { message: "Send {text, pack, now}." });
-  if (!isPackId(input.pack)) throw new HttpError(400, "invalid_brief", { message: "pack must be spy, ship, gaffer or quest." });
-  return { text: text(input, "text", MAX_BRIEF, "invalid_brief"), pack: input.pack, now: instant(input, "now", "invalid_brief") };
+  if (!isPlainObject(input)) throw new HttpError(400, "invalid_brief", { message: "Send {text, handler, now}." });
+  if (!isHandlerId(input.handler)) throw new HttpError(400, "invalid_brief", { message: "handler must be wren or hale." });
+  const recent = Array.isArray(input.recent_codenames) ? input.recent_codenames : [];
+  const recentCodenames = recent.filter((c): c is string => typeof c === "string" && c.length <= 40).slice(0, 20);
+  return { text: text(input, "text", MAX_BRIEF, "invalid_brief"), handler: input.handler, now: instant(input, "now", "invalid_brief"), recentCodenames };
 }
 
-export function briefRequest({ text, pack, now }: BriefRequest): Anthropic.MessageCreateParamsNonStreaming {
-  const persona = PERSONAS[pack];
+export function briefRequest({ text, handler, now, recentCodenames }: BriefRequest): Anthropic.MessageCreateParamsNonStreaming {
+  const persona = PERSONAS[handler];
+  const recent = recentCodenames.length ? `\n\nRecent codenames, don't reuse any: ${recentCodenames.join(", ")}.` : "";
   return {
     model: MODEL,
     max_tokens: 2_000,
@@ -61,7 +66,7 @@ export function briefRequest({ text, pack, now }: BriefRequest): Anthropic.Messa
     messages: [
       {
         role: "user",
-        content: `It's ${londonSpoken(now)} UK time (${londonWall(now)}).\n\nWhat needs doing in the next 24 hours:\n<brief>\n${text}\n</brief>`,
+        content: `It's ${londonSpoken(now)} UK time (${londonWall(now)}).${recent}\n\nWhat needs doing in the next 24 hours:\n<brief>\n${text}\n</brief>`,
       },
     ],
     output_config: { effort: "low", format: { type: "json_schema", schema: dossierSchema as unknown as Record<string, unknown> } },

@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { MODEL, thinkingFor } from "./claude";
 import { HttpError, instant, isPlainObject, text } from "./http";
-import { PERSONAS, isPackId, isRung, type PackId, type Rung } from "./prompts/personas";
+import { PERSONAS, isHandlerId, isRung, type HandlerId, type Rung } from "./prompts/personas";
 import { CALL_RULES } from "./prompts/shared";
 import { humanDuration, londonSpoken } from "./time";
 
@@ -23,7 +23,7 @@ export interface MissionContext {
 }
 
 export interface TurnRequest {
-  pack: PackId;
+  handler: HandlerId;
   rung: Rung;
   now: Date;
   mission: MissionContext;
@@ -45,8 +45,8 @@ export const missionAccomplished: Anthropic.Tool = {
 
 export function parseTurnRequest(input: unknown): TurnRequest {
   const bad = (message: string) => new HttpError(400, "invalid_turn", { message });
-  if (!isPlainObject(input)) throw bad("Send {pack, rung, now, mission, messages}.");
-  if (!isPackId(input.pack)) throw bad("pack must be spy, ship, gaffer or quest.");
+  if (!isPlainObject(input)) throw bad("Send {handler, rung, now, mission, messages}.");
+  if (!isHandlerId(input.handler)) throw bad("handler must be wren or hale.");
   if (!isRung(input.rung)) throw bad("rung must be brief, check_in, nudge, final_call or call_back.");
   const m = input.mission;
   if (!isPlainObject(m)) throw bad("mission must be the dossier.");
@@ -64,11 +64,11 @@ export function parseTurnRequest(input: unknown): TurnRequest {
     if (!isPlainObject(line) || (line.role !== "agent" && line.role !== "handler")) throw bad("Each message needs a role of agent or handler.");
     return { role: line.role, text: text(line, "text", MAX_LINE, "invalid_turn") };
   });
-  return { pack: input.pack, rung: input.rung, now: instant(input, "now", "invalid_turn"), mission, messages, silent: input.silent === true };
+  return { handler: input.handler, rung: input.rung, now: instant(input, "now", "invalid_turn"), mission, messages, silent: input.silent === true };
 }
 
-export function missionBriefing({ pack, rung, now, mission }: TurnRequest): string {
-  const persona = PERSONAS[pack];
+export function missionBriefing({ handler, rung, now, mission }: TurnRequest): string {
+  const persona = PERSONAS[handler];
   const toSafe = mission.last_safe_moment.getTime() - now.getTime();
   const toDeadline = mission.deadline.getTime() - now.getTime();
   const lines = [

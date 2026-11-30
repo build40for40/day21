@@ -7,8 +7,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'api/api_client.dart';
 import 'escalation/escalation.dart';
-import 'handlers/handler_pack.dart';
-import 'handlers/packs.dart';
+import 'handlers/handler.dart';
+import 'handlers/handlers.dart';
 import 'mission/mission.dart';
 import 'mission/mission_store.dart';
 import 'voice/voice.dart';
@@ -91,32 +91,37 @@ class MissionController extends ChangeNotifier {
   MissionStore get _store => services.store;
   DateTime get now => services.clock();
 
-  HandlerPack? get pack =>
-      _store.packId == null ? null : packById(_store.packId);
+  Handler? get handler =>
+      _store.handlerId == null ? null : handlerById(_store.handlerId);
   Mission? get mission => _store.current;
   List<Mission> get history => _store.history;
 
-  Future<void> choosePack(HandlerPack pack) async {
-    await _store.choosePack(pack.id);
+  Future<void> chooseHandler(Handler handler) async {
+    await _store.chooseHandler(handler.id);
     notifyListeners();
   }
 
   /// Asks the handler to turn [text] into a dossier. Throws [ApiException].
-  Future<Dossier> brief(String text) =>
-      services.api.brief(text: text, packId: pack!.id, now: now);
+  /// Recent codenames go along so every mission gets a fresh one.
+  Future<Dossier> brief(String text) => services.api.brief(
+    text: text,
+    handlerId: handler!.id,
+    now: now,
+    recentCodenames: [for (final m in history.take(10)) m.dossier.codename],
+  );
 
   /// Accepts the dossier (with her edits) and starts the ladder.
   Future<Mission> accept(String brief, Dossier dossier) async {
     final mission = Mission(
       id: '${now.millisecondsSinceEpoch}-${_random.nextInt(1 << 20)}',
-      packId: pack!.id,
+      handlerId: handler!.id,
       brief: brief,
       briefedAt: now,
       dossier: dossier,
     );
     await _store.open(mission);
     await services.escalation.requestPermissions();
-    await services.escalation.schedule(mission, pack!, now: now);
+    await services.escalation.schedule(mission, handler!, now: now);
     notifyListeners();
     return mission;
   }
@@ -130,7 +135,7 @@ class MissionController extends ChangeNotifier {
     await _store.update(updated);
     await services.escalation.schedule(
       updated,
-      packById(open.packId),
+      handlerById(open.handlerId),
       now: now,
     );
     if (addToCalendar) {
@@ -152,7 +157,12 @@ class MissionController extends ChangeNotifier {
       status: MissionStatus.complete,
       endedAt: now,
       photoPath: photoPath,
-      debriefLine: handlerLine ?? packById(open.packId).lines.debrief,
+      debriefLine:
+          handlerLine ??
+          LinePicker(
+            handlerById(open.handlerId).lines,
+            open.id,
+          ).next(LineRung.debrief),
     );
     await _store.close(done);
     debrief = done;
@@ -165,7 +175,10 @@ class MissionController extends ChangeNotifier {
     final open = mission;
     if (open == null) return null;
     await services.escalation.cancelAll();
-    final line = packById(open.packId).lines.standDown;
+    final line = LinePicker(
+      handlerById(open.handlerId).lines,
+      open.id,
+    ).next(LineRung.standDown);
     await _store.close(
       open.copyWith(
         status: MissionStatus.stoodDown,
@@ -183,7 +196,7 @@ class MissionController extends ChangeNotifier {
     if (open == null) return;
     await services.escalation.scheduleCallBack(
       open,
-      packById(open.packId),
+      handlerById(open.handlerId),
       now: now,
     );
   }

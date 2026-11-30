@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { dossierSchema, toDossier } from "./brief";
 import worker from "./index";
 import { PER_INSTALL_PER_DAY, PER_IP_PER_MINUTE } from "./limits";
-import { PACK_IDS, PERSONAS } from "./prompts/personas";
+import { HANDLER_IDS, PERSONAS } from "./prompts/personas";
+import { BRIEF_RULES, CALL_RULES } from "./prompts/shared";
 import { mockClaude, newInstall, readEvents } from "./testing";
 import { toMessages, type TurnEvent } from "./turn";
 
@@ -26,7 +27,7 @@ const fakeDossier = {
   deadline: "2026-11-30T16:00",
   last_safe_moment: "2026-11-30T15:30",
   trap: "Your gut says leave at 3:50. It's 3:30, the school run traffic is brutal.",
-  summary: "Juniper here. One small human, one hard window.",
+  summary: "Wren here. One small human, one hard window. The clock thinks it can win.",
 };
 
 const mission = {
@@ -64,7 +65,7 @@ describe("api", () => {
   });
 
   it("needs an install id", async () => {
-    const response = await post("/missions/brief", { text: "x", pack: "spy", now: NOW }, { install: null });
+    const response = await post("/missions/brief", { text: "x", handler: "wren", now: NOW }, { install: null });
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ error: "install_id_required" });
   });
@@ -73,33 +74,34 @@ describe("api", () => {
 describe("POST /missions/brief", () => {
   it("turns a brief into a dossier with UK times as instants", async () => {
     const claude = mockClaude({ content: [{ type: "text", text: JSON.stringify(fakeDossier) }] });
-    const response = await post("/missions/brief", { text: "pick up Maya at 4", pack: "spy", now: NOW });
+    const response = await post("/missions/brief", { text: "pick up Maya at 4", handler: "wren", now: NOW, recent_codenames: ["COPPER FINCH"] });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       dossier: { ...fakeDossier, codename: "SILVER KITE", deadline: "2026-11-30T16:00:00.000Z", last_safe_moment: "2026-11-30T15:30:00.000Z" },
     });
     const request = claude.requests[0];
     expect(request).toMatchObject({ model: "claude-sonnet-5-5", output_config: { format: { type: "json_schema" } } });
-    expect(JSON.stringify(request.system)).toContain("Juniper");
+    expect(JSON.stringify(request.system)).toContain("Wren");
     expect(request.messages[0].content).toContain("Monday 30 November, 12:00");
     expect(request.messages[0].content).toContain("pick up Maya at 4");
+    expect(request.messages[0].content).toContain("don't reuse any: COPPER FINCH");
   });
 
-  it("rejects an unknown pack and empty text", async () => {
-    expect((await post("/missions/brief", { text: "x", pack: "bond", now: NOW })).status).toBe(400);
-    expect((await post("/missions/brief", { text: "  ", pack: "spy", now: NOW })).status).toBe(400);
-    expect((await post("/missions/brief", { text: "x", pack: "spy", now: "teatime" })).status).toBe(400);
+  it("rejects an unknown handler and empty text", async () => {
+    expect((await post("/missions/brief", { text: "x", handler: "nobody", now: NOW })).status).toBe(400);
+    expect((await post("/missions/brief", { text: "  ", handler: "wren", now: NOW })).status).toBe(400);
+    expect((await post("/missions/brief", { text: "x", handler: "wren", now: "teatime" })).status).toBe(400);
   });
 
   it("says 422 when Claude's dossier doesn't fit", async () => {
     mockClaude({ content: [{ type: "text", text: "not json" }] });
-    const response = await post("/missions/brief", { text: "something", pack: "quest", now: NOW });
+    const response = await post("/missions/brief", { text: "something", handler: "hale", now: NOW });
     expect(response.status).toBe(422);
   });
 
   it("says 502 when Claude is down", async () => {
     mockClaude({ status: 500, message: "boom" }, { status: 500, message: "boom" });
-    const response = await post("/missions/brief", { text: "something", pack: "ship", now: NOW });
+    const response = await post("/missions/brief", { text: "something", handler: "wren", now: NOW });
     expect(response.status).toBe(502);
   });
 });
@@ -125,21 +127,21 @@ describe("toDossier", () => {
 
 describe("POST /missions/turn", () => {
   it("streams the handler's line with the persona, dossier, rung and intel age", async () => {
-    const claude = mockClaude({ content: [{ type: "text", text: "Agent, ORLA here. Intel is three hours old. Shoes on?" }] });
-    const response = await post("/missions/turn", { pack: "ship", rung: "final_call", now: NOW, mission, messages: [] });
+    const claude = mockClaude({ content: [{ type: "text", text: "Agent, Hale here. Intel is three hours old. Shoes on?" }] });
+    const response = await post("/missions/turn", { handler: "hale", rung: "final_call", now: NOW, mission, messages: [] });
     expect(response.headers.get("Content-Type")).toContain("text/event-stream");
     const events = await readEvents<TurnEvent>(response);
     const text = events.flatMap((e) => (e.type === "text" ? [e.delta] : [])).join("");
-    expect(text).toBe("Agent, ORLA here. Intel is three hours old. Shoes on?");
+    expect(text).toBe("Agent, Hale here. Intel is three hours old. Shoes on?");
     expect(events.at(-1)).toEqual({ type: "done" });
 
     const request = claude.requests[0];
     expect(request).toMatchObject({ model: "claude-sonnet-5-5", stream: true, tools: [{ name: "mission_accomplished" }] });
     const system = JSON.stringify(request.system);
-    expect(system).toContain("ORLA");
+    expect(system).toContain("Hale");
     expect(system).toContain("SILVER KITE");
     expect(system).toContain("3 hours ago");
-    expect(system).toContain(PERSONAS.ship.heat.final_call);
+    expect(system).toContain(PERSONAS.hale.heat.final_call);
     expect(system).toContain("how old the intel is");
     expect(request.messages).toEqual([{ role: "user", content: "[The call connects. You speak first.]" }]);
   });
@@ -150,20 +152,20 @@ describe("POST /missions/turn", () => {
       { role: "handler", text: "Status?" },
       { role: "agent", text: "Got her, she's in the car" },
     ];
-    const events = await readEvents<TurnEvent>(await post("/missions/turn", { pack: "gaffer", rung: "final_call", now: NOW, mission, messages }));
+    const events = await readEvents<TurnEvent>(await post("/missions/turn", { handler: "wren", rung: "final_call", now: NOW, mission, messages }));
     expect(events.map((e) => e.type)).toEqual(["text", "text", "complete", "done"]);
   });
 
   it("sends an error event when Claude fails mid call", async () => {
     mockClaude({ status: 400, message: "nope" });
-    const events = await readEvents<TurnEvent>(await post("/missions/turn", { pack: "quest", rung: "nudge", now: NOW, mission, messages: [] }));
+    const events = await readEvents<TurnEvent>(await post("/missions/turn", { handler: "hale", rung: "nudge", now: NOW, mission, messages: [] }));
     expect(events).toEqual([{ type: "error", code: "turn_failed", message: "Lost contact with the handler." }]);
   });
 
   it("rejects bad turns", async () => {
-    expect((await post("/missions/turn", { pack: "spy", rung: "panic", now: NOW, mission, messages: [] })).status).toBe(400);
-    expect((await post("/missions/turn", { pack: "spy", rung: "nudge", now: NOW, mission: {}, messages: [] })).status).toBe(400);
-    expect((await post("/missions/turn", { pack: "spy", rung: "nudge", now: NOW, mission, messages: [{ role: "boss", text: "hi" }] })).status).toBe(400);
+    expect((await post("/missions/turn", { handler: "wren", rung: "panic", now: NOW, mission, messages: [] })).status).toBe(400);
+    expect((await post("/missions/turn", { handler: "wren", rung: "nudge", now: NOW, mission: {}, messages: [] })).status).toBe(400);
+    expect((await post("/missions/turn", { handler: "wren", rung: "nudge", now: NOW, mission, messages: [{ role: "boss", text: "hi" }] })).status).toBe(400);
   });
 });
 
@@ -207,8 +209,19 @@ describe("limits", () => {
 });
 
 describe("personas", () => {
-  it("has the four original packs", () => {
-    expect(PACK_IDS).toEqual(["spy", "ship", "gaffer", "quest"]);
-    expect(Object.values(PERSONAS).map((p) => p.name)).toEqual(["Juniper", "ORLA", "Gaffer Moss", "Old Bramble"]);
+  it("leads with the spy pack's two handlers", () => {
+    expect(HANDLER_IDS).toEqual(["wren", "hale"]);
+    expect(Object.values(PERSONAS).map((p) => [p.name, p.pack])).toEqual([
+      ["Wren", "spy"],
+      ["Hale", "spy"],
+    ]);
+  });
+
+  it("calls her Agent and gets shorter, not angrier", () => {
+    for (const rules of [CALL_RULES, BRIEF_RULES]) {
+      expect(rules).toContain('"Agent"');
+      expect(rules).toMatch(/funny about the clock, never about/);
+    }
+    expect(CALL_RULES).toContain("shorter, not angrier");
   });
 });

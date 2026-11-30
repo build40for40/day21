@@ -52,7 +52,7 @@ class Dossier {
 class Mission {
   const Mission({
     required this.id,
-    required this.packId,
+    required this.handlerId,
     required this.brief,
     required this.briefedAt,
     required this.dossier,
@@ -65,7 +65,7 @@ class Mission {
 
   factory Mission.fromJson(Map<String, Object?> json) => Mission(
     id: json['id'] as String,
-    packId: json['pack'] as String,
+    handlerId: json['handler'] as String,
     brief: json['brief'] as String? ?? '',
     briefedAt: DateTime.parse(json['briefed_at'] as String),
     dossier: Dossier.fromJson(json['dossier'] as Map<String, Object?>),
@@ -77,7 +77,7 @@ class Mission {
   );
 
   final String id;
-  final String packId;
+  final String handlerId;
 
   /// What she typed.
   final String brief;
@@ -122,7 +122,7 @@ class Mission {
     String? debriefLine,
   }) => Mission(
     id: id,
-    packId: packId,
+    handlerId: handlerId,
     brief: brief,
     briefedAt: briefedAt,
     dossier: dossier ?? this.dossier,
@@ -135,7 +135,7 @@ class Mission {
 
   Map<String, Object?> toJson() => {
     'id': id,
-    'pack': packId,
+    'handler': handlerId,
     'brief': brief,
     'briefed_at': briefedAt.toUtc().toIso8601String(),
     'dossier': dossier.toJson(),

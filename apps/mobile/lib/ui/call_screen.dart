@@ -5,8 +5,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../api/api_client.dart';
 import '../call/mission_session.dart';
-import '../handlers/handler_pack.dart';
-import '../handlers/packs.dart';
+import '../handlers/handler.dart';
+import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import '../services.dart';
@@ -33,7 +33,7 @@ class CallScreen extends StatefulWidget {
 }
 
 class _CallScreenState extends State<CallScreen> {
-  late final HandlerPack _pack = packById(widget.mission.packId);
+  late final Handler _pack = handlerById(widget.mission.handlerId);
   late final MissionSession _session = MissionSession(
     api: widget.controller.services.api,
     mission: widget.mission,
