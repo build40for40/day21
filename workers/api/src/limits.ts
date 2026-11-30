@@ -35,7 +35,7 @@ export function installId(request: Request): string {
 }
 
 /** Counts this request against its IP's minute and its install's UK day, or throws a 429. */
-export async function checkLimits(env: Env, request: Request, install: string, now = new Date()): Promise<void> {
+export async function checkLimits(env: Pick<Env, "LIMITER">, request: Request, install: string, now = new Date()): Promise<void> {
   const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const minute = Math.floor(now.getTime() / 60_000);
   const secondsLeft = 60 - now.getUTCSeconds();

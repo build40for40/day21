@@ -1,0 +1,84 @@
+name: Agent
+
+on:
+  pull_request:
+    paths:
+      - agents/voice/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - .github/workflows/agent.yml
+  push:
+    branches: [main]
+    paths:
+      - agents/voice/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .node-version
+      - .github/workflows/agent.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: agents/voice
+
+concurrency:
+  group: agent-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: build40for40/actions/setup@v1
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  deploy:
+    name: Deploy to LiveKit Cloud
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: agent-deploy
+      cancel-in-progress: false
+    env:
+      LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+      LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+      LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the agent can be deployed
+        id: ready
+        run: |
+          if [ -z "$LIVEKIT_API_KEY" ]; then
+            echo "::notice::Deploy skipped because the LiveKit secrets aren't set."
+          elif [ ! -f livekit.toml ]; then
+            echo "::notice::Deploy skipped because agents/voice/livekit.toml isn't there yet. Run lk agent create once and commit it."
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the LiveKit CLI
+        if: steps.ready.outputs.go == 'true'
+        run: curl -sSL https://get.livekit.io/cli | bash
+      - name: Deploy
+        if: steps.ready.outputs.go == 'true'
+        run: |
+          file="$RUNNER_TEMP/agent-secrets.env"
+          umask 077
+          for name in GEMINI_API_KEY ANTHROPIC_API_KEY ELEVENLABS_API_KEY; do
+            echo "$name=${!name}" >> "$file"
+          done
+          lk agent deploy --secrets-file "$file" --ignore-empty-secrets --yes
+      - name: Remove the secrets file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/agent-secrets.env"

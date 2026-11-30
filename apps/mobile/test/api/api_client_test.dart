@@ -208,4 +208,120 @@ void main() {
       );
     });
   });
+
+  group('live calls', () {
+    test('startCall posts the stage and reads the way into the room', () async {
+      late http.Request sent;
+      final api = client((request) async {
+        sent = request;
+        return http.Response(
+          jsonEncode({
+            'server_url': 'wss://fake-project.livekit.example',
+            'participant_token': 'fake.join.token',
+            'room': 'day21-fake',
+            'stack': 'claude-elevenlabs',
+          }),
+          200,
+        );
+      });
+      final ticket = await api.startCall(
+        handlerId: 'mum',
+        stage: 'check_in',
+        mission: maya(),
+        purpose: 'Time to leave.',
+        now: DateTime.utc(2026, 11, 30, 15, 31),
+        stack: 'claude-elevenlabs',
+      );
+      expect(sent.url.path, '/day21/api/v1/calls');
+      expect(sent.headers['X-Install-Id'], 'fake-install-0001');
+      final body = jsonDecode(sent.body) as Map<String, Object?>;
+      expect(body['stage'], 'check_in');
+      expect(body['trigger'], 'scheduled');
+      expect(body['purpose'], 'Time to leave.');
+      expect(body['stack'], 'claude-elevenlabs');
+      expect(body, isNot(contains('messages')));
+      expect((body['mission'] as Map)['title'], maya().title);
+      expect(ticket.serverUrl, 'wss://fake-project.livekit.example');
+      expect(ticket.participantToken, 'fake.join.token');
+      expect(ticket.stack, 'claude-elevenlabs');
+    });
+
+    test(
+      'startCall leaves the stack to the Worker, and reports its errors',
+      () async {
+        late http.Request sent;
+        final api = client((request) async {
+          sent = request;
+          return http.Response(jsonEncode({'error': 'calls_offline'}), 503);
+        });
+        await expectLater(
+          api.startCall(
+            handlerId: 'mum',
+            stage: 'capture',
+            now: DateTime.utc(2026, 11, 30, 15, 31),
+          ),
+          throwsA(
+            isA<ApiException>().having((e) => e.code, 'code', 'calls_offline'),
+          ),
+        );
+        expect(jsonDecode(sent.body) as Map, isNot(contains('stack')));
+      },
+    );
+
+    test('resolveTool sends the raw input and reads the event back', () async {
+      late http.Request sent;
+      final api = client((request) async {
+        sent = request;
+        return http.Response(
+          jsonEncode({
+            'event': {
+              'type': 'end_call',
+              'outcome': 'continuing',
+              'note': 'At the gate.',
+              'next_check_in': '2026-11-30T15:45:00.000Z',
+            },
+          }),
+          200,
+        );
+      });
+      final event = await api.resolveTool(
+        stage: 'check_in',
+        now: DateTime.utc(2026, 11, 30, 15, 31),
+        deadline: maya().deadline,
+        input: {'outcome': 'continuing', 'note': 'At the gate.'},
+      );
+      expect(sent.url.path, '/day21/api/v1/calls/tool');
+      final body = jsonDecode(sent.body) as Map<String, Object?>;
+      expect(body['stage'], 'check_in');
+      expect(body['deadline'], '2026-11-30T16:00:00.000Z');
+      expect((body['input'] as Map)['note'], 'At the gate.');
+      expect(event, isA<TurnEndCall>());
+      expect(
+        (event as TurnEndCall).nextCheckIn,
+        DateTime.utc(2026, 11, 30, 15, 45),
+      );
+    });
+
+    test('resolveTool says when the handler should try again', () async {
+      final api = client(
+        (_) async => http.Response(
+          jsonEncode({
+            'error': 'tool_invalid',
+            'message': "The deadline didn't parse.",
+          }),
+          422,
+        ),
+      );
+      await expectLater(
+        api.resolveTool(
+          stage: 'capture',
+          now: DateTime.utc(2026, 11, 30),
+          input: const {},
+        ),
+        throwsA(
+          isA<ApiException>().having((e) => e.code, 'code', 'tool_invalid'),
+        ),
+      );
+    });
+  });
 }

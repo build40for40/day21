@@ -1,3 +1,4 @@
+import { handleCall, handleCallTool } from "./calls";
 import { createClient } from "./claude";
 import { BASE_PATH, HttpError, error, json, readJson } from "./http";
 import { checkLimits, installId } from "./limits";
@@ -37,6 +38,14 @@ export default {
           .finally(() => writer.close().catch(() => {}));
         ctx.waitUntil(work);
         return new Response(readable, { headers: SSE_HEADERS });
+      }
+      if (pathname === `${BASE_PATH}/calls`) {
+        if (request.method !== "POST") return methodNotAllowed("POST");
+        return await handleCall(request, env);
+      }
+      if (pathname === `${BASE_PATH}/calls/tool`) {
+        if (request.method !== "POST") return methodNotAllowed("POST");
+        return await handleCallTool(request, env);
       }
       if (pathname === `${BASE_PATH}/speech`) {
         if (request.method !== "POST") return methodNotAllowed("POST");

@@ -1,7 +1,11 @@
 packages:
   - workers/*
+  - agents/*
   - packages/*
 
 allowBuilds:
+  '@google/genai': false
+  '@livekit/local-inference': true
   esbuild: true
+  protobufjs: false
   workerd: true

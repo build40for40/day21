@@ -16,8 +16,10 @@
   "exclude": [
     "../src/**/*.test.ts",
     "../src/testing.ts",
+    "../src/calls.ts",
     "../src/index.ts",
     "../src/limits.ts",
+    "../src/livekit.ts",
     "../src/speech.ts",
     "results"
   ]

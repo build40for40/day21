@@ -1,16 +1,17 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../api/api_client.dart';
-import '../call/mission_session.dart';
 import '../handlers/handler.dart';
 import '../handlers/handlers.dart';
 import '../mission/mission.dart';
 import '../mission/uk_time.dart';
 import '../services.dart';
-import '../voice/voice_loop.dart';
+import '../voice/call_metrics.dart';
+import '../voice/voice_service.dart';
 
 /// A call with the handler. Takes over the screen like a phone call and
 /// runs one of three stages: `capture` (the briefing), `check_in` (while
@@ -80,23 +81,24 @@ class _CallScreenState extends State<CallScreen> {
   late final Handler _pack = widget.mission == null
       ? _c.handler ?? mum
       : handlerById(widget.mission!.handlerId);
-  late final MissionSession _session = MissionSession(
-    api: _c.services.api,
-    handlerId: _pack.id,
-    stage: widget.stage,
-    mission: widget.mission,
-    recentTitles: _c.recentTitles,
-    firstCall: _c.history.isEmpty,
-    userCalled: widget.userCalled,
-    purpose: widget.purpose,
-    knownSuccess: widget.knownSuccess,
-    clock: () => _c.now,
+  late final VoiceService _call = _c.services.callFor(
+    CallSetup(
+      handlerId: _pack.id,
+      stage: widget.stage,
+      mission: widget.mission,
+      recentTitles: _c.recentTitles,
+      firstCall: _c.history.isEmpty,
+      userCalled: widget.userCalled,
+      purpose: widget.purpose,
+      knownSuccess: widget.knownSuccess,
+      typed: _c.typedCalls,
+    ),
+    () => _c.now,
   );
+  late final CallMetrics _metrics = CallMetrics(provider: _call.provider);
   final _typed = TextEditingController();
-  StreamSubscription<CallState>? _calls;
-  StreamSubscription<VoiceState>? _voiceStates;
-  VoiceLoop? _loop;
-  VoiceState _voice = const VoiceState();
+  StreamSubscription<VoiceSnapshot>? _states;
+  TurnEvent? _handled;
   late final DateTime _startedAt = DateTime.now();
   Timer? _tick;
   var _ending = false;
@@ -108,27 +110,18 @@ class _CallScreenState extends State<CallScreen> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
-    _calls = _session.states.listen((state) {
+    _states = _call.states.listen((state) {
+      _metrics.record(state);
       if (!mounted) return;
       setState(() {});
       final result = state.result;
-      if (state.phase == CallPhase.complete && result != null) {
+      if (result != null && !identical(result, _handled)) {
+        _handled = result;
         unawaited(_onResult(result));
       }
     });
-    unawaited(_connect());
-  }
-
-  Future<void> _connect() async {
-    final voice = _c.services.voice;
-    if (!_c.typedCalls && voice != null && await voice.isReady()) {
-      final loop = _loop = voice.loopFor(_session, _pack);
-      _voiceStates = loop.states.listen((s) {
-        if (mounted) setState(() => _voice = s);
-      });
-      await loop.start();
-    }
-    await _session.start();
+    _metrics.start();
+    unawaited(_call.connect());
   }
 
   Future<void> _wakelock(bool on) async {
@@ -141,11 +134,10 @@ class _CallScreenState extends State<CallScreen> {
 
   @override
   void dispose() {
+    debugPrint('day21.call_metrics ${jsonEncode(_metrics.summary())}');
     _tick?.cancel();
-    unawaited(_calls?.cancel());
-    unawaited(_voiceStates?.cancel());
-    unawaited(_loop?.dispose());
-    unawaited(_session.dispose());
+    unawaited(_states?.cancel());
+    unawaited(_call.dispose());
     unawaited(_wakelock(false));
     _typed.dispose();
     super.dispose();
@@ -155,29 +147,26 @@ class _CallScreenState extends State<CallScreen> {
     final words = (text ?? _typed.text).trim();
     if (words.isEmpty) return;
     _typed.clear();
-    unawaited(_loop?.silence());
-    if (_session.state.busy) _session.interrupt();
-    unawaited(_session.send(words));
+    unawaited(_call.sendText(words));
   }
 
   /// The handler used its tool: act on it once its last words have played.
   Future<void> _onResult(TurnEvent result) async {
     if (_ending) return;
     if (result is TurnEndCall && result.outcome == 'done') {
-      await _spoken();
-      await _session.closeOut();
-      // No closing script came back: file the win anyway.
-      if (_session.state.result is! TurnClose) await _close(success: true);
+      await _call.finishSpeaking();
+      // No closing script on the way: file the win anyway.
+      if (!await _call.closeOut()) await _close(success: true);
       return;
     }
     _ending = true;
-    await _spoken();
+    await _call.finishSpeaking();
     switch (result) {
       case TurnMission(:final mission):
         await _c.accept(mission);
       case TurnEndCall(:final outcome, :final note, :final nextCheckIn):
         if (outcome == 'stood_down') {
-          await _c.standDown(line: _session.lastHandlerLine);
+          await _c.standDown(line: _call.lastAssistantLine);
         } else {
           await _c.logCall(note: note, nextCheckIn: nextCheckIn);
         }
@@ -187,26 +176,6 @@ class _CallScreenState extends State<CallScreen> {
         break;
     }
     if (mounted) Navigator.of(context).pop();
-  }
-
-  /// Waits for the handler to start and finish saying its last line.
-  Future<void> _spoken() async {
-    final loop = _loop;
-    if (loop == null) {
-      // A typed call: leave the last line up long enough to read.
-      final words = (_session.lastHandlerLine ?? '').split(' ').length;
-      await Future<void>.delayed(
-        Duration(milliseconds: (words * 300).clamp(1500, 9000)),
-      );
-      return;
-    }
-    // Give the loop a beat to take the last line, then let every sentence
-    // of it play out, however long the read-back is.
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    await loop.finishSpeaking().timeout(
-      const Duration(minutes: 3),
-      onTimeout: () {},
-    );
   }
 
   Future<void> _close({required bool success}) async {
@@ -219,10 +188,7 @@ class _CallScreenState extends State<CallScreen> {
   /// They say it's done. The handler closes it out; if HQ can't be
   /// reached, it's filed anyway.
   Future<void> _done() async {
-    if (_session.state.busy) _session.interrupt();
-    unawaited(_loop?.silence());
-    await _session.send("It's done.");
-    if (_session.state.phase == CallPhase.failed) await _close(success: true);
+    if (!await _call.reportDone()) await _close(success: true);
   }
 
   Future<void> _hangUp() async {
@@ -236,42 +202,46 @@ class _CallScreenState extends State<CallScreen> {
   }
 
   String get _status {
-    final call = _session.state;
-    if (call.phase == CallPhase.failed) {
-      return call.error?.friendly ?? 'Line trouble';
-    }
-    if (call.phase == CallPhase.complete) {
-      return switch (call.result) {
+    final call = _call.state;
+    if (call.error != null) return call.error!;
+    final result = call.result;
+    if (result != null) {
+      return switch (result) {
         TurnMission() => 'Mission filed',
         TurnClose(:final success) =>
           success ? 'Mission accomplished' : 'Mission closed',
         _ => 'Signing off',
       };
     }
-    if (_loop == null) {
-      return switch (call.phase) {
-        CallPhase.ringing || CallPhase.thinking => 'Connecting',
-        CallPhase.replying => '${_pack.name} is talking',
-        _ => 'Your turn. Type or tap a reply.',
-      };
+    final connecting =
+        call.connection == VoiceConnection.connecting ||
+        call.connection == VoiceConnection.idle;
+    if (!call.handsFree) {
+      if (connecting || call.assistant == AssistantActivity.thinking) {
+        return 'Connecting';
+      }
+      return call.assistant == AssistantActivity.speaking
+          ? '${_pack.name} is talking'
+          : 'Your turn. Type or tap a reply.';
     }
-    return switch (_voice.status) {
-      VoiceStatus.starting => 'Connecting',
-      VoiceStatus.hearing => 'Listening to you',
-      VoiceStatus.thinking => '${_pack.name} is thinking',
-      VoiceStatus.speaking => '${_pack.name} is talking',
-      VoiceStatus.failed => 'Mic trouble. Type instead.',
+    if (call.micTrouble) return 'Mic trouble. Type instead.';
+    if (call.connection == VoiceConnection.connecting) return 'Connecting';
+    if (call.connection == VoiceConnection.reconnecting) return 'Reconnecting';
+    if (call.userSpeaking) return 'Listening to you';
+    return switch (call.assistant) {
+      AssistantActivity.thinking => '${_pack.name} is thinking',
+      AssistantActivity.speaking => '${_pack.name} is talking',
       _ => 'Go ahead, ${_pack.name} is listening',
     };
   }
 
-  String get _heading => switch (_session.stage) {
+  String get _heading => switch (_call.stage) {
     'capture' => 'Briefing',
     'final' => 'Debrief · ${widget.mission?.title ?? ''}',
     _ => 'Check-in · ${widget.mission?.title ?? ''}',
   };
 
-  List<String> get _quickReplies => switch (_session.stage) {
+  List<String> get _quickReplies => switch (_call.stage) {
     'capture' => const [
       'Fill the car up before I leave at 7 tomorrow morning',
       'Post my parcel, the shop shuts in 20 minutes',
@@ -282,15 +252,15 @@ class _CallScreenState extends State<CallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final call = _session.state;
+    final call = _call.state;
     final text = Theme.of(context).textTheme;
     final lines = [
       ...call.lines,
-      if (call.busy && call.reply.isNotEmpty) CallLine.handler(call.reply),
+      if (call.reply.isNotEmpty) CallLine.handler(call.reply),
     ];
     final recent = lines.length > 6 ? lines.sublist(lines.length - 6) : lines;
     final elapsed = DateTime.now().difference(_startedAt);
-    final typing = _loop == null || _voice.status == VoiceStatus.failed;
+    final typing = call.canType;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -342,8 +312,8 @@ class _CallScreenState extends State<CallScreen> {
                     ],
                   ),
                 ),
-                if (_voice.partial.isNotEmpty)
-                  Text('"${_voice.partial}"', style: text.bodyMedium),
+                if (call.partial.isNotEmpty)
+                  Text('"${call.partial}"', style: text.bodyMedium),
                 if (typing)
                   _TypeBar(
                     controller: _typed,
@@ -365,8 +335,7 @@ class _CallScreenState extends State<CallScreen> {
                         label: const Text('Hang up'),
                       ),
                     ),
-                    if (_session.stage != 'capture' &&
-                        !widget.knownSuccess) ...[
+                    if (_call.stage != 'capture' && !widget.knownSuccess) ...[
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton.icon(
@@ -375,7 +344,7 @@ class _CallScreenState extends State<CallScreen> {
                             backgroundColor: Colors.green.shade700,
                             foregroundColor: Colors.white,
                           ),
-                          onPressed: _ending || call.phase == CallPhase.complete
+                          onPressed: _ending || call.result != null
                               ? null
                               : _done,
                           icon: const Icon(Icons.check),
