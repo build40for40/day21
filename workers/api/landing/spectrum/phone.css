@@ -9,7 +9,7 @@
 .phone .status{display:flex;justify-content:space-between;padding:14px 26px 0;font-size:12px;font-weight:600;height:40px;flex:none}
 .phone .body{flex:1;display:flex;flex-direction:column;padding:8px 20px 18px;min-height:0}
 .phone .top{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--p-faint)}
-.phone .avatar{width:34px;height:34px;border-radius:50%;background:var(--p-brass);color:var(--p-bg);display:grid;place-items:center;font:500 15px "IBM Plex Mono",ui-monospace,monospace}
+.phone .avatar{width:34px;height:34px;border-radius:50%;background:var(--p-brass);color:var(--p-bg);display:grid;place-items:center;font:500 19px "Newsreader",Georgia,serif}
 .phone .who b{display:block;font:500 19px/1.1 "Newsreader",Georgia,serif}
 .phone .who span{font-size:11.5px;color:var(--p-muted)}
 .phone .mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:var(--p-brass)}
