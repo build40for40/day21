@@ -1,9 +1,10 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_CALL_MINUTES, handleCall, handleCallTool, type CallBrief } from "./calls";
+import { DEMO_CALL_MINUTES, MAX_CALL_MINUTES, handleCall, handleCallTool, type CallBrief } from "./calls";
 import type { LiveKitEnv } from "./livekit";
 import { CORE } from "./prompts/shared";
 import { STAGE_BRIEFS, endCall, fileMission } from "./prompts/stages";
+import { DEMO_CALLS_PER_IP } from "./limits";
 import { newInstall } from "./testing";
 
 const URL = "https://build40for40.com/day21/api/v1/calls";
@@ -27,8 +28,8 @@ const body = {
   },
 };
 
-function callRequest(payload: unknown, { install = newInstall(), path = "" }: { install?: string | null; path?: string } = {}) {
-  const headers = new Headers({ "Content-Type": "application/json", "CF-Connecting-IP": `198.51.100.${++ips % 250}` });
+function callRequest(payload: unknown, { install = newInstall(), path = "", ip = `198.51.100.${++ips % 250}` }: { install?: string | null; path?: string; ip?: string } = {}) {
+  const headers = new Headers({ "Content-Type": "application/json", "CF-Connecting-IP": ip });
   if (install !== null) headers.set("X-Install-Id", install);
   return new Request(URL + path, { method: "POST", headers, body: JSON.stringify(payload) });
 }
@@ -113,6 +114,24 @@ describe("POST /calls", () => {
     expect(brief.tool.name).toBe(fileMission.name);
     expect(brief.instructions).toContain(STAGE_BRIEFS.capture);
     expect(brief.instructions).toContain("BRASS OTTER");
+  });
+
+  it("gives the landing page demo a short briefing on the Worker's stack, under its own daily caps", async () => {
+    const dispatches = fakeLiveKit();
+    const demo = { handler: "mum", stage: "capture", now: body.now, demo: true };
+    expect(await failure(handleCall(callRequest({ ...body, demo: true }), live))).toMatchObject({ status: 400, body: { error: "invalid_call" } });
+    expect(await failure(handleCall(callRequest(demo), { ...live, DEMO_CALLS_PER_DAY: "0" }))).toMatchObject({ status: 503, body: { error: "demo_off" } });
+
+    for (let i = 0; i < DEMO_CALLS_PER_IP; i++) {
+      expect((await handleCall(callRequest({ ...demo, stack: "gemini-live" }, { ip: "203.0.113.7" }), live)).status).toBe(200);
+    }
+    expect(dispatches[0].brief).toMatchObject({ stage: "capture", stack: "claude-elevenlabs", max_minutes: DEMO_CALL_MINUTES });
+    expect(await failure(handleCall(callRequest(demo, { ip: "203.0.113.7" }), live))).toMatchObject({ status: 429, body: { error: "demo_used" } });
+
+    const capped = { ...live, DEMO_CALLS_PER_DAY: String(DEMO_CALLS_PER_IP + 1) };
+    expect((await handleCall(callRequest(demo, { ip: "203.0.113.8" }), capped)).status).toBe(200);
+    expect(await failure(handleCall(callRequest(demo, { ip: "203.0.113.9" }), capped))).toMatchObject({ status: 429, body: { error: "demo_full" } });
+    expect((await handleCall(callRequest(body, { ip: "203.0.113.9" }), capped)).status).toBe(200);
   });
 });
 
