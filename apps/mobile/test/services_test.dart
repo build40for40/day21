@@ -65,7 +65,7 @@ void main() {
   test('standing down cancels everything with no shame', () async {
     final (controller, escalation) = await started();
     final line = await controller.standDown();
-    expect(juniper.lines[LineRung.standDown], contains(line));
+    expect(wren.lines[LineRung.standDown], contains(line));
     expect(escalation.scheduled, isEmpty);
     expect(controller.mission, isNull);
     expect(controller.history.single.status, MissionStatus.stoodDown);

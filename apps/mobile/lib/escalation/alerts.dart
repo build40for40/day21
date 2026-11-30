@@ -50,9 +50,8 @@ class AlertChannel {
   final Handler handler;
   final LineRung rung;
 
-  /// `day21_spy_final_call`: the handler (a pack's first handler uses the
-  /// pack id) and the rung. Names the channel and its sound file.
-  String get baseId => 'day21_${handler.id}_${_snake(rung.name)}';
+  /// `wren_final_call`: names the channel and its sound file.
+  String get baseId => '${handler.id}_${_snake(rung.name)}';
 
   /// A channel's sound can't change once created, so a channel that gains
   /// its voice gets a new id.

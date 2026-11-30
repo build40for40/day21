@@ -46,7 +46,7 @@ export const missionAccomplished: Anthropic.Tool = {
 export function parseTurnRequest(input: unknown): TurnRequest {
   const bad = (message: string) => new HttpError(400, "invalid_turn", { message });
   if (!isPlainObject(input)) throw bad("Send {handler, rung, now, mission, messages}.");
-  if (!isHandlerId(input.handler)) throw bad("handler must be spy, hale, ship, gaffer or quest.");
+  if (!isHandlerId(input.handler)) throw bad("handler must be wren or hale.");
   if (!isRung(input.rung)) throw bad("rung must be brief, check_in, nudge, final_call or call_back.");
   const m = input.mission;
   if (!isPlainObject(m)) throw bad("mission must be the dossier.");

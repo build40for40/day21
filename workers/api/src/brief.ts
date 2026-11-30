@@ -47,7 +47,7 @@ export const dossierSchema = {
 
 export function parseBriefRequest(input: unknown): BriefRequest {
   if (!isPlainObject(input)) throw new HttpError(400, "invalid_brief", { message: "Send {text, handler, now}." });
-  if (!isHandlerId(input.handler)) throw new HttpError(400, "invalid_brief", { message: "handler must be spy, hale, ship, gaffer or quest." });
+  if (!isHandlerId(input.handler)) throw new HttpError(400, "invalid_brief", { message: "handler must be wren or hale." });
   const recent = Array.isArray(input.recent_codenames) ? input.recent_codenames : [];
   const recentCodenames = recent.filter((c): c is string => typeof c === "string" && c.length <= 40).slice(0, 20);
   return { text: text(input, "text", MAX_BRIEF, "invalid_brief"), handler: input.handler, now: instant(input, "now", "invalid_brief"), recentCodenames };

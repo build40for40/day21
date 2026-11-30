@@ -29,8 +29,7 @@ class HandlerVoice {
 ///
 /// Tone, for every line: the handler is on the user's side, a bit
 /// fallible, and funny about the clock, never about them. Escalation makes
-/// lines shorter, not angrier. Never gendered: the handler uses its
-/// [Handler.address] ("Agent", "Captain") instead.
+/// lines shorter, not angrier. The user is always "Agent".
 class HandlerLines {
   const HandlerLines(this.pools);
 
@@ -47,7 +46,6 @@ class Handler {
     required this.name,
     required this.pack,
     required this.packName,
-    required this.address,
     required this.tagline,
     required this.callLabel,
     required this.color,
@@ -60,14 +58,9 @@ class Handler {
   final String id;
   final String name;
 
-  /// The genre pack this handler belongs to: `spy`, `ship`, `gaffer` or
-  /// `quest`. A pack's first handler uses the pack id as its own.
+  /// The genre pack this handler belongs to, `spy` first.
   final String pack;
   final String packName;
-
-  /// What the handler calls the user: "Agent", "Captain", "superstar",
-  /// "wayfarer". Never gendered.
-  final String address;
   final String tagline;
 
   /// Shown on the incoming call screen, like a caller id.
@@ -78,6 +71,9 @@ class Handler {
   final HandlerVoice voice;
   final HandlerLines lines;
 }
+
+/// What the user is always called, whoever the handler is. Never gendered.
+const agentName = 'Agent';
 
 /// [line] with its `{placeholders}` filled in.
 String fillLine(

@@ -3,83 +3,81 @@ import 'package:flutter/painting.dart';
 import 'handler.dart';
 
 // The seam for the handler data. The voice and personality branch
-// (claude/agent-personality-voice-b7f2c2) is writing the full line pools,
-// 8 or more per rung, keyed by these ids. Swap the `lines` here for its
-// pools when it lands; nothing else needs to change.
+// (claude/agent-personality-voice-b7f2c2) brings the full line pools, at
+// least 8 lines per rung per handler, and the pre-rendered audio. Swap
+// [handlers] for its pack data when it lands; nothing else needs to change.
+//
+// Spy ships first, with two handlers. Fast follows, in order: Tally (ship
+// AI, deadpan, says "Captain"), Bernie (football gaffer, says "Skip") and
+// Thistle (fantasy, says "Traveller").
 
-/// Every handler on the picker: two spies, then one per other genre. All
-/// original, with no films, books, games or real clubs.
-const handlers = [juniper, hale, orla, gafferMoss, oldBramble];
+/// Every handler they can pick, spy pack first.
+const handlers = [wren, hale];
 
 Handler handlerById(String? id) =>
-    handlers.firstWhere((h) => h.id == id, orElse: () => juniper);
+    handlers.firstWhere((h) => h.id == id, orElse: () => wren);
 
-/// Dry and unflappable. Juniper's id is the pack's, `spy`.
-const juniper = Handler(
-  id: 'spy',
-  name: 'Juniper',
+/// Starter lines only, written to the tone rules. The full pools come from
+/// the voice branch.
+const wren = Handler(
+  id: 'wren',
+  name: 'Wren',
   pack: 'spy',
   packName: 'Spy',
-  address: 'Agent',
-  tagline:
-      'Dry, unflappable, has run a hundred agents from a room with no '
-      'windows.',
+  tagline: 'Low, dry and unhurried. Has seen every clock in London lie.',
   callLabel: 'Secure line',
   color: Color(0xFF2F6F5E),
-  voice: HandlerVoice(rate: 0.47, pitch: 0.88),
+  voice: HandlerVoice(rate: 0.46, pitch: 0.85),
   lines: HandlerLines({
     LineRung.checkIn: [
-      'Juniper here. Operation {codename} is live. When can you slot it in?',
-      'Slow day at the desk, Agent. When are you doing {codename}?',
-      'Juniper. {codename} is on the board. Name a time and I will hold you to it.',
+      'Wren here. {codename} is on the board. When can you fit it in, Agent?',
+      'Morning, Agent. {codename} is live. Pick a time and I will hold you to it.',
+      'Quiet desk today, so I am watching {codename}. When are you on it?',
     ],
     LineRung.slot: [
-      'Slot time, Agent. {objective}. Moving now?',
-      'This is the time you picked. {codename} starts now.',
-      'Your window is open, Agent. {objective}.',
+      'This is the slot you picked, Agent. {objective}.',
+      'Your time, Agent. {codename} starts now.',
+      'Slot time. I have the kettle on, you have {objective}.',
     ],
     LineRung.nudge: [
-      'Window is narrowing on {codename}. Last safe moment is {time}.',
-      'Agent. {codename} is still open. {time} is the line. Copy?',
-      'The clock is getting ideas. {codename} by {time}.',
-      '{objective}. {time}.',
-      'Go now, Agent.',
+      'The clock is getting ideas, Agent. {codename} by {time}.',
+      'Still on {codename}? The clock thinks it is winning.',
+      '{time} is the line, Agent. The clock does not negotiate. I have tried.',
+      'Agent. {objective}. {time}.',
+      'Clock is ahead. Go now, Agent.',
     ],
     LineRung.finalCall: [
-      'Final call. {codename}. Pick up, Agent.',
-      'Juniper. {codename}. Now.',
-      'Agent. Pick up.',
+      'Wren on the line. {codename}. Pick up, Agent.',
+      'Agent. Final call on {codename}.',
+      'Wren. Now, Agent.',
     ],
     LineRung.callBack: [
-      'Line dropped and {codename} is still open. Calling you back.',
-      'Juniper again. We were not finished.',
+      'Line dropped and {codename} is still open. Ringing back, Agent.',
+      'Wren again. We were not finished, you and I.',
       'Back on the line, Agent. {codename}.',
     ],
     LineRung.debrief: [
-      'Clean op. Not a scratch on you. Juniper out.',
-      'Filed. The clock never stood a chance.',
-      'Done with time to spare. I may frame this one.',
+      'Clean work, Agent. The clock never stood a chance.',
+      'Filed. I may frame this one.',
+      'Done, and with time to spare. Lovely.',
     ],
     LineRung.standDown: [
-      'Standing down. No harm done, Agent. Juniper out.',
+      'Standing down. No harm done, Agent. Wren out.',
       'Op closed. We will get the next one.',
       'Understood. Desk is clear, Agent.',
     ],
   }),
 );
 
-/// The second spy: bright, quick, London, early 30s, the agent's biggest
-/// fan. A real choice beside Juniper without another genre.
 const hale = Handler(
   id: 'hale',
   name: 'Hale',
   pack: 'spy',
   packName: 'Spy',
-  address: 'Agent',
   tagline: 'Bright, quick, London through and through. Your biggest fan.',
   callLabel: 'Field line',
-  color: Color(0xFF3D6FA8),
-  voice: HandlerVoice(rate: 0.56, pitch: 1.08),
+  color: Color(0xFF3D5A99),
+  voice: HandlerVoice(rate: 0.56, pitch: 1.1),
   lines: HandlerLines({
     LineRung.checkIn: [
       'Hale here! {codename} is go. When are we doing it, Agent?',
@@ -99,8 +97,8 @@ const hale = Handler(
       'Now, Agent. You have got this.',
     ],
     LineRung.finalCall: [
-      'Hale calling! {codename}. Pick up!',
-      'Agent! Final call.',
+      'Hale calling! {codename}, Agent. Pick up!',
+      'Agent! Final call on {codename}.',
       'Hale. Now. Pick up.',
     ],
     LineRung.callBack: [
@@ -117,168 +115,6 @@ const hale = Handler(
       'Standing down, Agent. Still your biggest fan.',
       'No stress. We go again next time.',
       'Op closed. Proud of you for calling it.',
-    ],
-  }),
-);
-
-/// The ship's mind of the Patient Lantern. Makes up ship's logs for fun,
-/// never a number anyone could act on.
-const orla = Handler(
-  id: 'ship',
-  name: 'ORLA',
-  pack: 'ship',
-  packName: 'Ship AI',
-  address: 'Captain',
-  tagline:
-      'The kindly, slightly too literal mind of the survey ship Patient '
-      'Lantern.',
-  callLabel: 'Ship comms',
-  color: Color(0xFF5B4C9E),
-  voice: HandlerVoice(rate: 0.47, pitch: 1.15),
-  lines: HandlerLines({
-    LineRung.checkIn: [
-      'ORLA here. Mission {codename} is logged. When shall I schedule it, '
-          'Captain?',
-      'Good day, Captain. {codename} is on the manifest. When are we doing it?',
-      'Ship log entry: {codename}. Captain, pick a time and I will note it.',
-    ],
-    LineRung.slot: [
-      'Scheduled slot reached. {objective}. Shall we begin, Captain?',
-      'Captain, this is the time you chose. {codename} begins.',
-      'Slot reached. The ship is ready when you are.',
-    ],
-    LineRung.nudge: [
-      'Amber alert. {codename} still pending. Last safe moment {time}.',
-      'Captain, the ship clock and I disagree with your plans. {time}.',
-      'Amber, flashing. {objective}. I believe in you, Captain.',
-      '{codename}. {time}, Captain.',
-      'Now, Captain.',
-    ],
-    LineRung.finalCall: [
-      'All hands. ORLA calling about {codename}.',
-      'Captain. {codename}. Now.',
-      'ORLA here. Pick up, Captain.',
-    ],
-    LineRung.callBack: [
-      'Comms dropped, mission still open. Re-establishing contact.',
-      'ORLA again, Captain. We were mid sentence.',
-      'Channel restored. {codename} is still open.',
-    ],
-    LineRung.debrief: [
-      'Mission logged as a triumph. The ship is proud of you.',
-      'Ship log: the Captain did it. Underlined twice.',
-      'Logged. I have added a small celebratory chime.',
-    ],
-    LineRung.standDown: [
-      'Mission archived. No penalties aboard this ship.',
-      'Standing down, Captain. The ship remains entirely on your side.',
-      'Archived. We sail on.',
-    ],
-  }),
-);
-
-/// The manager of Lowfield Rovers, a made up club. Calmer, not louder, as
-/// the clock runs down.
-const gafferMoss = Handler(
-  id: 'gaffer',
-  name: 'Gaffer Moss',
-  pack: 'gaffer',
-  packName: 'Football manager',
-  address: 'superstar',
-  tagline: 'Gravel voiced boss of Lowfield Rovers. You are the star player.',
-  callLabel: 'Touchline',
-  color: Color(0xFFB4462F),
-  voice: HandlerVoice(rate: 0.52, pitch: 0.8),
-  lines: HandlerLines({
-    LineRung.checkIn: [
-      'Gaffer here. Big match today: {codename}. When are you kicking off?',
-      'Team sheet says {codename}, superstar. What time is kick off?',
-      'Morning, superstar. {codename} is on. Pick your kick off.',
-    ],
-    LineRung.slot: [
-      'Kick off, superstar! {objective}. Out you go.',
-      'Your time. {codename}. Enjoy it out there.',
-      'Whistle has gone, superstar. {objective}.',
-    ],
-    LineRung.nudge: [
-      'Quiet word, superstar. {codename} by {time}.',
-      'Arm round the shoulder. The clock is the opposition, not you. {time}.',
-      'Half time. Plenty left in you. {objective} by {time}.',
-      '{objective}. {time}.',
-      'Now, superstar.',
-    ],
-    LineRung.finalCall: [
-      'Gaffer here, calm as you like. {codename}.',
-      'One instruction, superstar. {codename}. Now.',
-      'Gaffer. Pick up.',
-    ],
-    LineRung.callBack: [
-      'You walked off the pitch and {codename} is not won yet. Ringing back.',
-      'Gaffer again. Back on, superstar.',
-      'Still a game on. {codename}.',
-    ],
-    LineRung.debrief: [
-      'What a performance. Player of the match, no question.',
-      'Final whistle, and we won. Brilliant, superstar.',
-      'That one goes in the club history.',
-    ],
-    LineRung.standDown: [
-      'Subbed off, no drama. Plenty more games, superstar.',
-      'Called off. We go again.',
-      'Fine by me. Rest up, superstar.',
-    ],
-  }),
-);
-
-/// A rambling hedge wizard who turns errands into quests.
-const oldBramble = Handler(
-  id: 'quest',
-  name: 'Old Bramble',
-  pack: 'quest',
-  packName: 'Fantasy quest',
-  address: 'wayfarer',
-  tagline: 'A rambling hedge wizard who turns errands into quests.',
-  callLabel: 'Speaking stone',
-  color: Color(0xFF6B5B2E),
-  voice: HandlerVoice(rate: 0.45, pitch: 0.95),
-  lines: HandlerLines({
-    LineRung.checkIn: [
-      'Old Bramble here. The quest of {codename} awaits. When will you set '
-          'out, wayfarer?',
-      'A raven at your window, wayfarer. When does {codename} begin?',
-      'The map is drawn for {codename}. Name the hour you set out.',
-    ],
-    LineRung.slot: [
-      'The hour you chose has come. {objective}. Off you go!',
-      'Boots on, wayfarer. {codename} begins.',
-      'Your hour. The road is waiting.',
-    ],
-    LineRung.nudge: [
-      'The sprites are stirring. {codename} by {time}, brave one.',
-      'The road grows short. {objective} by {time}.',
-      'The candle burns, wayfarer. {time}.',
-      '{objective}. {time}.',
-      'Go now, wayfarer.',
-    ],
-    LineRung.finalCall: [
-      'The speaking stone glows. {codename}.',
-      'Bramble. The bridge is closing. Now.',
-      'Wayfarer. Pick up.',
-    ],
-    LineRung.callBack: [
-      'The spell broke and the quest is unfinished. Bramble calls again.',
-      'Bramble again, wayfarer. The road still waits.',
-      'The stone glows once more. {codename}.',
-    ],
-    LineRung.debrief: [
-      'Sing it in the taverns. The quest is done!',
-      'A fine tale for the fireside, wayfarer.',
-      'The sprites concede. Well walked.',
-    ],
-    LineRung.standDown: [
-      'Rest now, wayfarer. Even heroes lay down their packs.',
-      'The quest can wait for another moon.',
-      'Lay down your pack. No shame in it.',
     ],
   }),
 );
