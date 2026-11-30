@@ -17,6 +17,7 @@
 /* Two typefaces. Newsreader for headlines only; IBM Plex Mono, the case file, for everything else. */
 :root{--bg:#0B0B0C;--surface:#141416;--ink:#F1EEE7;--muted:#9C998F;--faint:rgba(241,238,231,.16);--line:rgba(241,238,231,.12);--brass:#C9A55C;--font:"IBM Plex Mono",ui-monospace,Menlo,monospace;--voice:"Newsreader",Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.7 var(--font);-webkit-font-smoothing:antialiased}
@@ -245,12 +246,12 @@ main,footer,.in{position:relative;z-index:1}
       </form>
     </div>
     <div class="demo" id="example" aria-roledescription="carousel" aria-label="One mission in the app, screen by screen">
-      <button class="try" id="try" type="button"><span>Try the demo</span><small>Tap through one mission</small></button>
+      <button class="try" id="try" type="button"><span>Try the demo</span><small id="try-note">A live call with Mum, using your mic</small></button>
       <div class="phone" id="phone"></div>
       <div class="annot" aria-hidden="true"><svg viewBox="0 0 600 700" data-for="brief"><text class="t" x="212" y="135" text-anchor="end">SECURE LINE</text><path class="ln dash" d="M220 131 H244 L263 131"/><circle class="dot" cx="267" cy="131" r="3"/><text class="t" x="212" y="206" text-anchor="end">MUM'S LINE, IN HER VOICE</text><path class="ln dash" d="M220 202 H244 L263 202"/><circle class="dot" cx="267" cy="202" r="3"/><text class="t" x="212" y="305" text-anchor="end">YOUR REPLY</text><path class="ln dash" d="M220 301 H244 L263 301"/><circle class="dot" cx="267" cy="301" r="3"/><text class="t" x="212" y="620" text-anchor="end">TALK OR TYPE</text><path class="ln dash" d="M220 616 H244 L263 616"/><circle class="dot" cx="267" cy="616" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="file"><text class="t" x="212" y="197" text-anchor="end">CODENAME FOR YOUR TASK</text><path class="ln dash" d="M220 193 H244 L263 193"/><circle class="dot" cx="267" cy="193" r="3"/><text class="t" x="212" y="357" text-anchor="end">LATEST TIME TO START</text><path class="ln dash" d="M220 353 H244 L263 353"/><circle class="dot" cx="267" cy="353" r="3"/><text class="t" x="212" y="413" text-anchor="end">WHAT COULD TRIP YOU UP</text><path class="ln dash" d="M220 409 H244 L263 409"/><circle class="dot" cx="267" cy="409" r="3"/><text class="t" x="212" y="613" text-anchor="end">STARTS THE COUNTDOWN</text><path class="ln dash" d="M220 609 H244 L263 609"/><circle class="dot" cx="267" cy="609" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="mission"><text class="t" x="212" y="178" text-anchor="end">LATEST TIME TO START</text><path class="ln dash" d="M220 174 H244 L380 174"/><circle class="dot" cx="384" cy="174" r="3"/><text class="t" x="212" y="281" text-anchor="end">TIME LEFT TO GO</text><path class="ln dash" d="M220 277 H244 L263 277"/><circle class="dot" cx="267" cy="277" r="3"/><text class="t" x="212" y="434" text-anchor="end">THE TASK, IN PLAIN WORDS</text><path class="ln dash" d="M220 430 H244 L263 430"/><circle class="dot" cx="267" cy="430" r="3"/><text class="t" x="212" y="585" text-anchor="end">YOUR SLOT, IN THE CALENDAR</text><path class="ln dash" d="M220 581 H244 L263 581"/><circle class="dot" cx="267" cy="581" r="3"/><text class="t" x="212" y="630" text-anchor="end">DONE, CALL OR STAND DOWN</text><path class="ln dash" d="M220 626 H244 L263 622"/><circle class="dot" cx="267" cy="622" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="nudge"><text class="t" x="212" y="164" text-anchor="end">PHONE LOCKED, APP CLOSED</text><path class="ln dash" d="M220 160 H244 L263 160"/><circle class="dot" cx="267" cy="160" r="3"/><text class="t" x="212" y="552" text-anchor="end">MUM, IN ONE LINE</text><path class="ln dash" d="M220 548 H244 L263 548"/><circle class="dot" cx="267" cy="548" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="call"><text class="t" x="212" y="293" text-anchor="end">MUM RINGS YOU</text><path class="ln dash" d="M220 289 H244 L263 289"/><circle class="dot" cx="267" cy="289" r="3"/><text class="t" x="212" y="461" text-anchor="end">THE STAKES, CALMLY</text><path class="ln dash" d="M220 457 H244 L263 457"/><circle class="dot" cx="267" cy="457" r="3"/><text class="t" x="212" y="578" text-anchor="end">ANSWER</text><path class="ln dash" d="M220 574 H244 L418 584"/><circle class="dot" cx="422" cy="584" r="3"/><text class="t" x="212" y="632" text-anchor="end">LATER, NO SHAME</text><path class="ln dash" d="M220 628 H244 L298 584"/><circle class="dot" cx="302" cy="584" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="live"><text class="t" x="212" y="135" text-anchor="end">SHE STAYS ON</text><path class="ln dash" d="M220 131 H244 L263 131"/><circle class="dot" cx="267" cy="131" r="3"/><text class="t" x="212" y="355" text-anchor="end">SHE SPOTS THE TRAP</text><path class="ln dash" d="M220 351 H244 L263 351"/><circle class="dot" cx="267" cy="351" r="3"/><text class="t" x="212" y="620" text-anchor="end">TALK OR TYPE</text><path class="ln dash" d="M220 616 H244 L263 616"/><circle class="dot" cx="267" cy="616" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg><svg viewBox="0 0 600 700" data-for="report"><text class="t" x="212" y="285" text-anchor="end">THE RING CLOSES</text><path class="ln dash" d="M220 281 H244 L263 281"/><circle class="dot" cx="267" cy="281" r="3"/><text class="t" x="212" y="489" text-anchor="end">TIME TO SPARE</text><path class="ln dash" d="M220 485 H244 L263 489"/><circle class="dot" cx="267" cy="489" r="3"/><text class="t" x="212" y="542" text-anchor="end">MUM'S VERDICT</text><path class="ln dash" d="M220 538 H244 L263 534"/><circle class="dot" cx="267" cy="534" r="3"/><text class="t" x="212" y="619" text-anchor="end">BRIEF THE NEXT ONE</text><path class="ln dash" d="M220 615 H244 L263 615"/><circle class="dot" cx="267" cy="615" r="3"/><path class="ln" d="M250 18 H550 M250 13 v10 M550 13 v10"/><text class="t" x="400" y="12" text-anchor="middle">71.6 MM</text><path class="ln" d="M572 40 V660 M567 40 h10 M567 660 h10"/><text class="t" x="584" y="350" transform="rotate(90 584 350)" text-anchor="middle">147.6 MM</text></svg></div>
       <div class="cap" id="cap" aria-live="polite"></div>
-      <div class="controls"><div class="dots" id="dots"></div><div class="arrows"><button id="prev" aria-label="Previous screen">‹</button><button id="next" aria-label="Next screen">›</button></div></div>
-      <p class="fine">Mum's real lines. A made up mission.</p>
+      <div class="controls" id="controls"><div class="dots" id="dots"></div><div class="arrows"><button id="prev" aria-label="Previous screen">‹</button><button id="next" aria-label="Next screen">›</button></div></div>
+      <p class="fine" id="tour-note">Mum's real lines. A made up mission.</p>
     </div>
   </div></section>
 
@@ -299,6 +300,7 @@ main,footer,.in{position:relative;z-index:1}
   <section class="sec" style="padding-top:0"><div class="in narrow">
     <h2 class="center">Questions</h2>
     <div class="faq">
+      <details><summary>Is the call on this page real?</summary><p>Yes. That's Mum, live, on a four minute line. Tell her what you can't miss and she files a real mission. Only the app can ring you about it, though. What you say goes to the AI services that run her.</p></details>
       <details><summary>Who is Mum?</summary><p>Head of Spectrum, and your handler. She sets your missions, keeps the clock and stays on the line until you're done. She's an AI, and she'll say so if you ask. Then she carries on in character.</p></details>
       <details><summary>What can I use it for?</summary><p>Anything you can't afford to forget today. Fuel, the school pickup, posting a form, ringing the dentist back.</p></details>
       <details><summary>What's the ring?</summary><p>Your bezel. The brass mark at the top is your latest time to start: the last moment you can begin and still make it. The arc is the time you have left before it.</p></details>
@@ -389,6 +391,7 @@ main,footer,.in{position:relative;z-index:1}
 })();
 </script>
 <script src="phone.js"></script>
+<script src="call.js"></script>
 <script>
 (function(){
   var phone=document.getElementById("phone"),cap=document.getElementById("cap"),dots=document.getElementById("dots"),prev=document.getElementById("prev"),next=document.getElementById("next"),S=Spectrum.screens,i=0;
@@ -397,9 +400,27 @@ main,footer,.in{position:relative;z-index:1}
     cap.innerHTML="";var t=document.createElement("span");t.className="code";t.textContent=S[i].time;var b=document.createElement("b");b.textContent=S[i].title;var c=document.createElement("span");c.className="dim";c.textContent=S[i].caption;cap.append(t,b,c);
     [].forEach.call(dots.children,function(d,k){d.setAttribute("aria-current",k===i?"true":"false")});prev.disabled=i===0;next.disabled=i===S.length-1;}
   prev.onclick=function(){go(i-1)};next.onclick=function(){go(i+1)};
-  // Try the demo, or tap the phone: step through, and loop back to the start.
-  function step(){go(i===S.length-1?0:i+1)}
-  document.getElementById("try").onclick=step;phone.style.cursor="pointer";phone.onclick=step;
+  // Tap the phone to step through the made up mission, looping at the end.
+  var live=null;
+  function step(){if(!live)go(i===S.length-1?0:i+1)}
+  phone.style.cursor="pointer";phone.onclick=step;
+  // Try the demo is a real, live briefing call with Mum (call.js). Where the
+  // browser can't make calls, it steps through the mission instead.
+  var tryBtn=document.getElementById("try"),tryNote=document.getElementById("try-note"),tour=[cap,document.getElementById("controls"),document.getElementById("tour-note")];
+  var canCall=!!(window.RTCPeerConnection&&window.isSecureContext&&Spectrum.call);
+  if(!canCall)tryNote.textContent="Tap through one mission";
+  tryBtn.onclick=function(){
+    if(!canCall)return step();
+    if(live)return;
+    tour.forEach(function(el){el.hidden=true});
+    tryBtn.disabled=true;tryBtn.querySelector("span").textContent="On the line";
+    var still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+    phone.scrollIntoView({behavior:still?"auto":"smooth",block:"center"});
+    live=Spectrum.call(phone,{onEnd:function(){
+      live=null;tour.forEach(function(el){el.hidden=false});
+      tryBtn.disabled=false;tryBtn.querySelector("span").textContent="Call Mum again";go(i);
+    }});
+  };
   go(0);
 })();
 </script>
