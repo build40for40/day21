@@ -132,7 +132,7 @@ class _MissionScreenState extends State<MissionScreen> {
               mission.goal,
               key: const Key('goal'),
               textAlign: TextAlign.center,
-              style: text.titleLarge,
+              style: text.headlineSmall,
             ),
             const SizedBox(height: 4),
             Text(
