@@ -38,62 +38,64 @@ class ReadyScreen extends StatelessWidget {
           DebugButton(controller: controller),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          children: [
-            TestClockBanner(controller: controller),
-            const Center(child: Bezel(left: Duration.zero, size: 200)),
-            const SizedBox(height: 24),
-            Text(
-              "What's the one thing you can't miss?",
-              textAlign: TextAlign.center,
-              style: text.headlineMedium,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Tell ${pack.name} what it is and when it has to be done by. '
-              'Talk or type. ${pack.name} takes it from there.',
-              textAlign: TextAlign.center,
-              style: text.bodyLarge?.copyWith(color: Spectrum.muted),
-            ),
-            const SizedBox(height: 24),
-            EarpieceCard(controller: controller),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('brief'),
-              onPressed: () =>
-                  CallScreen.openFor(controller, Navigator.of(context)),
-              icon: const Icon(Icons.call),
-              label: Text('Brief ${pack.name}'),
-            ),
-            if (last.isNotEmpty) ...[
-              const SizedBox(height: 28),
-              const Label('Recent missions'),
-              for (final mission in last)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    mission.title,
-                    style: Spectrum.file.copyWith(fontSize: 13),
-                  ),
-                  subtitle: Text(mission.goal),
-                  trailing: Text(switch (mission.status) {
-                    MissionStatus.success => 'Done',
-                    MissionStatus.failure => 'Missed',
-                    MissionStatus.stoodDown => 'Stood down',
-                    MissionStatus.open => 'Live',
-                  }),
-                  leading: Text(
-                    ukClock(mission.endedAt ?? mission.briefedAt),
-                    style: Spectrum.file.copyWith(
-                      color: Spectrum.muted,
-                      letterSpacing: 0,
+      body: Blueprint(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            children: [
+              TestClockBanner(controller: controller),
+              const Center(child: Bezel(left: Duration.zero, size: 200)),
+              const SizedBox(height: 24),
+              Text(
+                "What's the one thing you can't miss?",
+                textAlign: TextAlign.center,
+                style: text.headlineMedium,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Tell ${pack.name} what it is and when it has to be done by. '
+                'Talk or type. ${pack.name} takes it from there.',
+                textAlign: TextAlign.center,
+                style: text.bodyLarge?.copyWith(color: Spectrum.muted),
+              ),
+              const SizedBox(height: 24),
+              EarpieceCard(controller: controller),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const Key('brief'),
+                onPressed: () =>
+                    CallScreen.openFor(controller, Navigator.of(context)),
+                icon: const Icon(Icons.call),
+                label: Text('Brief ${pack.name}'),
+              ),
+              if (last.isNotEmpty) ...[
+                const SizedBox(height: 28),
+                const Label('Recent missions'),
+                for (final mission in last)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      mission.title,
+                      style: Spectrum.file.copyWith(fontSize: 13),
+                    ),
+                    subtitle: Text(mission.goal),
+                    trailing: Text(switch (mission.status) {
+                      MissionStatus.success => 'Done',
+                      MissionStatus.failure => 'Missed',
+                      MissionStatus.stoodDown => 'Stood down',
+                      MissionStatus.open => 'Live',
+                    }),
+                    leading: Text(
+                      ukClock(mission.endedAt ?? mission.briefedAt),
+                      style: Spectrum.file.copyWith(
+                        color: Spectrum.muted,
+                        letterSpacing: 0,
+                      ),
                     ),
                   ),
-                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

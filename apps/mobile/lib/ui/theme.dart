@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Spectrum's brand: black, bone and one line of brass.
+/// Spectrum's brand: black, bone and one line of brass, on a blueprint grid.
 ///
-/// Three typefaces, each with one job. Newsreader is Mum (headlines upright,
-/// her lines italic), Inter is the app, and IBM Plex Mono is the mission file
-/// (codenames, times and countdowns). The website at build40for40.com/day21
-/// uses the same palette and type.
+/// Two typefaces. Inter is the app (headlines, buttons, body). IBM Plex Mono
+/// is the case file: codenames, times, labels, countdowns and Mum's lines,
+/// typed like a transcript. The website at build40for40.com/day21 uses the
+/// same palette and grid.
 abstract final class Spectrum {
   static const black = Color(0xFF0B0B0C);
   static const surface = Color(0xFF18181B);
@@ -15,18 +15,18 @@ abstract final class Spectrum {
   static const faint = Color(0x29F1EEE7);
   static const brass = Color(0xFFC9A55C);
   static const red = Color(0xFFB4483C);
+  static const gridLine = Color(0x0F84AAD6);
+  static const gridMajor = Color(0x2484AAD6);
 
-  static const serif = 'Newsreader';
   static const sans = 'Inter';
   static const mono = 'IBMPlexMono';
 
-  /// Mum talking: italic serif.
+  /// Mum talking: typed, like a transcript on the file.
   static const voice = TextStyle(
-    fontFamily: serif,
-    fontStyle: FontStyle.italic,
-    fontWeight: FontWeight.w400,
-    fontSize: 19,
-    height: 1.35,
+    fontFamily: mono,
+    fontWeight: FontWeight.w500,
+    fontSize: 15.5,
+    height: 1.45,
     color: bone,
   );
 
@@ -75,11 +75,12 @@ ThemeData missionTheme([Color seed = Spectrum.brass]) {
     onErrorContainer: Spectrum.bone,
   );
 
+  // Headlines are Inter, tight and confident, like the website's case file.
   const serif = TextStyle(
-    fontFamily: Spectrum.serif,
-    fontWeight: FontWeight.w500,
+    fontFamily: Spectrum.sans,
+    fontWeight: FontWeight.w700,
     color: Spectrum.bone,
-    letterSpacing: -0.3,
+    letterSpacing: -0.6,
   );
   const sans = TextStyle(fontFamily: Spectrum.sans, color: Spectrum.bone);
   final text = TextTheme(
@@ -196,4 +197,48 @@ class Label extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Text(text.toUpperCase(), style: Spectrum.file),
   );
+}
+
+/// The blueprint grid behind each screen: fine squares, a heavier line every
+/// five, like the planning sheet on the website.
+class Blueprint extends StatelessWidget {
+  const Blueprint({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _GridPainter(), child: child);
+}
+
+class _GridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 24.0;
+    final fine = Paint()
+      ..color = Spectrum.gridLine
+      ..strokeWidth = 1;
+    final major = Paint()
+      ..color = Spectrum.gridMajor
+      ..strokeWidth = 1;
+    var i = 0;
+    for (var x = 0.0; x <= size.width; x += step, i++) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        i % 5 == 0 ? major : fine,
+      );
+    }
+    i = 0;
+    for (var y = 0.0; y <= size.height; y += step, i++) {
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        i % 5 == 0 ? major : fine,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter oldDelegate) => false;
 }

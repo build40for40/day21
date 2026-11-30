@@ -270,90 +270,92 @@ class _CallScreenState extends State<CallScreen> {
       },
       child: Scaffold(
         backgroundColor: Spectrum.black,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                Text(_pack.callLabel.toUpperCase(), style: Spectrum.file),
-                const SizedBox(height: 12),
-                Bezel(
-                  size: 150,
-                  child: Text(
-                    _pack.name,
-                    style: text.headlineLarge?.copyWith(fontSize: 34),
+        body: Blueprint(
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Text(_pack.callLabel.toUpperCase(), style: Spectrum.file),
+                  const SizedBox(height: 12),
+                  Bezel(
+                    size: 150,
+                    child: Text(
+                      _pack.name,
+                      style: text.headlineLarge?.copyWith(fontSize: 30),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  '$_heading · ${countdown(elapsed)}',
-                  key: const Key('call-heading'),
-                  textAlign: TextAlign.center,
-                  style: Spectrum.file.copyWith(letterSpacing: 0.4),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _status,
-                  key: const Key('call-status'),
-                  textAlign: TextAlign.center,
-                  style: text.bodyMedium?.copyWith(color: Spectrum.muted),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: ListView(
-                    reverse: true,
-                    children: [
-                      for (final line in recent.reversed) _Bubble(line: line),
-                    ],
-                  ),
-                ),
-                if (call.partial.isNotEmpty)
+                  const SizedBox(height: 10),
                   Text(
-                    '"${call.partial}"',
+                    '$_heading · ${countdown(elapsed)}',
+                    key: const Key('call-heading'),
+                    textAlign: TextAlign.center,
+                    style: Spectrum.file.copyWith(letterSpacing: 0.4),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _status,
+                    key: const Key('call-status'),
+                    textAlign: TextAlign.center,
                     style: text.bodyMedium?.copyWith(color: Spectrum.muted),
                   ),
-                if (typing)
-                  _TypeBar(
-                    controller: _typed,
-                    replies: _quickReplies,
-                    onSend: _sendTyped,
-                  ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const Key('hang-up'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Spectrum.red,
-                          foregroundColor: Spectrum.bone,
-                        ),
-                        onPressed: _hangUp,
-                        icon: const Icon(Icons.call_end),
-                        label: const Text('Hang up'),
-                      ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: ListView(
+                      reverse: true,
+                      children: [
+                        for (final line in recent.reversed) _Bubble(line: line),
+                      ],
                     ),
-                    if (_call.stage != 'capture' && !widget.knownSuccess) ...[
-                      const SizedBox(width: 12),
+                  ),
+                  if (call.partial.isNotEmpty)
+                    Text(
+                      '"${call.partial}"',
+                      style: text.bodyMedium?.copyWith(color: Spectrum.muted),
+                    ),
+                  if (typing)
+                    _TypeBar(
+                      controller: _typed,
+                      replies: _quickReplies,
+                      onSend: _sendTyped,
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
                       Expanded(
                         child: FilledButton.icon(
-                          key: const Key('done'),
+                          key: const Key('hang-up'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: Spectrum.brass,
-                            foregroundColor: Spectrum.black,
+                            backgroundColor: Spectrum.red,
+                            foregroundColor: Spectrum.bone,
                           ),
-                          onPressed: _ending || call.result != null
-                              ? null
-                              : _done,
-                          icon: const Icon(Icons.check),
-                          label: const Text("It's done"),
+                          onPressed: _hangUp,
+                          icon: const Icon(Icons.call_end),
+                          label: const Text('Hang up'),
                         ),
                       ),
+                      if (_call.stage != 'capture' && !widget.knownSuccess) ...[
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            key: const Key('done'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Spectrum.brass,
+                              foregroundColor: Spectrum.black,
+                            ),
+                            onPressed: _ending || call.result != null
+                                ? null
+                                : _done,
+                            icon: const Icon(Icons.check),
+                            label: const Text("It's done"),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
