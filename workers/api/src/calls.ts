@@ -1,0 +1,118 @@
+import { HttpError, error, instant, isPlainObject, json, readJson } from "./http";
+import { checkLimits, installId } from "./limits";
+import { LiveKitError, dispatchAgent, joinToken, liveKitConfig, type LiveKitEnv } from "./livekit";
+import { ToolInputError, toCallEnd, toFiledMission, toMissionClose } from "./mission";
+import { CORE } from "./prompts/shared";
+import { STAGE_BRIEFS, STAGE_TOOLS } from "./prompts/stages";
+import { isStage, type Stage } from "./prompts/theme";
+import { castBriefing, liveBriefing, parseTurnRequest, type TurnEvent, type TurnRequest } from "./turn";
+import { handlerVoice, voiceIdFor } from "./voices";
+
+export const DEFAULT_AGENT_NAME = "day21-voice";
+export const DEFAULT_VOICE_STACK = "claude-elevenlabs";
+/** The agent hangs up after this long, so an open line can't run up a bill for ever. */
+export const MAX_CALL_MINUTES = 45;
+const MAX_BODY = 64 * 1024;
+const STACK = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/**
+ * What the voice agent is told when it's sent into a call's room, as the
+ * dispatch metadata. The agent in `agents/voice` reads exactly this, and any
+ * other agent registered under `LIVEKIT_AGENT_NAME` can too.
+ */
+export interface CallBrief {
+  v: 2;
+  /** Which models speak: a key of the agent's stack table. */
+  stack: string;
+  handler: string;
+  stage: Stage;
+  /** The whole system prompt, the same layers a turn gets: core, cast, stage and the live facts. */
+  instructions: string;
+  /** What the handler hears in place of a first line from the person, the same cue a turn uses. */
+  opening: string;
+  /** The stage's one tool. The agent hands each use of it to the phone, which has `POST /calls/tool` check it. */
+  tool: { name: string; description: string; input_schema: unknown };
+  /** The handler's ElevenLabs voice, for stacks that speak through it. */
+  elevenlabs_voice_id: string | null;
+  max_minutes: number;
+}
+
+export function callBrief(turn: TurnRequest, stack: string): CallBrief {
+  const voice = handlerVoice(turn.handler);
+  const tool = STAGE_TOOLS[turn.stage];
+  return {
+    v: 2,
+    stack,
+    handler: turn.handler,
+    stage: turn.stage,
+    instructions: [CORE, castBriefing(turn.handler, turn.stage), STAGE_BRIEFS[turn.stage], liveBriefing(turn)].join("\n\n"),
+    opening: "[The call connects. You speak first.]",
+    tool: { name: tool.name, description: tool.description ?? "", input_schema: tool.input_schema },
+    elevenlabs_voice_id: (voice && voiceIdFor(voice)) ?? null,
+    max_minutes: MAX_CALL_MINUTES,
+  };
+}
+
+/**
+ * POST /calls: a turn's fields without the transcript (`{handler, stage, now,
+ * mission?, ...}`) and an optional `stack`. Sends the voice agent into a fresh
+ * room with the briefing, and hands the phone a short-lived token for that
+ * room only.
+ */
+export async function handleCall(request: Request, env: LiveKitEnv): Promise<Response> {
+  const config = liveKitConfig(env);
+  if (!config) throw new HttpError(503, "calls_offline", { message: "Live calls are off until the server has its LiveKit keys." });
+  await checkLimits(env, request, installId(request));
+
+  const body = await readJson(request, MAX_BODY);
+  const turn = parseTurnRequest(isPlainObject(body) ? { ...body, messages: [] } : body);
+  const asked = isPlainObject(body) ? body.stack : undefined;
+  if (asked !== undefined && (typeof asked !== "string" || !STACK.test(asked))) {
+    throw new HttpError(400, "invalid_call", { message: "stack must be a short name like gemini-live." });
+  }
+  const stack = asked ?? (env.VOICE_STACK?.trim() || DEFAULT_VOICE_STACK);
+
+  const room = `day21-${crypto.randomUUID()}`;
+  try {
+    await dispatchAgent(config, room, env.LIVEKIT_AGENT_NAME?.trim() || DEFAULT_AGENT_NAME, JSON.stringify(callBrief(turn, stack)));
+  } catch (e) {
+    if (!(e instanceof LiveKitError)) throw e;
+    console.error("call failed", e.message);
+    return error(502, "call_unreachable", { message: "Couldn't open the line. Try again." });
+  }
+  const token = await joinToken(config, room, `agent-${crypto.randomUUID()}`);
+  return json({ server_url: config.url, participant_token: token, room, stack }, 200, { "Cache-Control": "no-store" });
+}
+
+/** Turns what the handler put in its stage's tool into the event the phone acts on, the same one a turn would stream. */
+export function toolEvent(stage: Stage, input: unknown, now: Date, deadline: Date | undefined): TurnEvent {
+  switch (stage) {
+    case "capture":
+      return { type: "mission", mission: toFiledMission(input, now) };
+    case "check_in":
+      if (!deadline) throw new HttpError(400, "invalid_tool", { message: "deadline is needed to end a check-in." });
+      return { type: "end_call", ...toCallEnd(input, now, deadline) };
+    case "final":
+      return { type: "close", ...toMissionClose(input) };
+  }
+}
+
+/**
+ * POST /calls/tool: `{stage, now, deadline?, input}` in, `{event}` out. On a
+ * live call the handler's tool input reaches the phone raw, and this gives it
+ * the same checks and clock sums a turn applies. A 422 means the handler
+ * should fix its input and try again.
+ */
+export async function handleCallTool(request: Request, env: Pick<Env, "LIMITER">): Promise<Response> {
+  await checkLimits(env, request, installId(request));
+  const body = await readJson(request, MAX_BODY);
+  if (!isPlainObject(body) || !isStage(body.stage)) throw new HttpError(400, "invalid_tool", { message: "Send {stage, now, input}." });
+  const now = instant(body, "now", "invalid_tool");
+  const deadline = body.deadline === undefined ? undefined : instant(body, "deadline", "invalid_tool");
+  try {
+    return json({ event: toolEvent(body.stage, body.input, now, deadline) });
+  } catch (e) {
+    if (e instanceof ToolInputError) return error(422, "tool_invalid", { message: e.message || "That didn't make sense. Check every field and call the tool again." });
+    throw e;
+  }
+}

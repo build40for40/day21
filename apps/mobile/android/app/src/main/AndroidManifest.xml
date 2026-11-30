@@ -3,6 +3,13 @@
     <!-- The handler's voice call -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <!-- The live call over LiveKit: follows the network between Wi-Fi and
+         mobile data, and routes to a Bluetooth headset -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <!-- The escalation ladder: notifications at exact times, kept across
          reboots, and the final mission call over the lock screen -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

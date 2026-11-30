@@ -9,6 +9,14 @@ import 'handlers/handlers.dart';
 import 'mission/mission.dart';
 import 'mission/mission_store.dart';
 import 'voice/voice.dart';
+import 'voice/voice_service.dart';
+import 'voice/worker_voice_service.dart';
+
+/// Builds a call. This is where a provider is chosen.
+typedef CallFactory = VoiceService Function(
+  CallSetup setup,
+  DateTime Function() clock,
+);
 
 /// Everything the screens need, swapped for fakes in tests.
 class Services {
@@ -17,6 +25,7 @@ class Services {
     required this.api,
     required this.escalation,
     this.voice,
+    this.callFactory,
     DateTime Function()? clock,
   }) : clock = clock ?? DateTime.now;
 
@@ -26,7 +35,15 @@ class Services {
 
   /// Null where on-device speech isn't available: the call runs as text.
   final Voice? voice;
+
+  /// Null for the original call through the Worker, one turn at a time.
+  final CallFactory? callFactory;
   final DateTime Function() clock;
+
+  /// The call for [setup], timed by [clock], which is the app's own.
+  VoiceService callFor(CallSetup setup, DateTime Function() clock) =>
+      callFactory?.call(setup, clock) ??
+      WorkerVoiceService(api: api, setup: setup, voice: voice, clock: clock);
 }
 
 /// The app's state and every move they can make: pick a handler, brief

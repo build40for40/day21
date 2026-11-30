@@ -10,12 +10,13 @@ apps/mobile/          Flutter app: the briefing call, mission screen, alarms, ch
   lib/mission/        mission model, UK time, JSON store
   lib/escalation/     the mission's alarms and scheduling them
   lib/call/           MissionSession: one live call with the handler
-  lib/voice/          Sous's voice layer, a call-shaped VoiceLoop and the Worker voice with its fallback
+  lib/voice/          VoiceService and its two providers: the original Worker call and LiveKit (see docs/livekit.md)
   lib/ui/             screens
-workers/api/          Worker at build40for40.com/day21/api/v1: missions/turn (SSE, three stages), speech, health; evals/ for the prompts
+workers/api/          Worker at build40for40.com/day21/api/v1: missions/turn (SSE, three stages), calls (LiveKit), speech, health; evals/ for the prompts
 workers/api/landing/  The landing page, served by the same Worker at build40for40.com/day21/
   src/prompts/        shared call rules and the handler personas
   src/voices.json     each handler's voice, stings and line pools
+agents/voice/         The LiveKit agent that speaks as the handler on a live call, and its table of voice stacks
 scripts/              prerender-voices.mjs: handler lines to audio, by hand (see docs/voices.md)
 pnpm-workspace.yaml   pnpm workspace: one lockfile for every JS and TS package
 .github/workflows/    CI, filtered by path
@@ -72,11 +73,12 @@ For now CI runs tests and deploys the Worker. It doesn't build the Flutter app o
 
 - `app.yml` runs on PRs and pushes to `main` that touch `apps/mobile/`: format check, analyze and tests. Its Android debug build and iOS build without codesigning only run when the workflow is started by hand.
 - `app-build.yml` only runs when started by hand: release APK and AAB plus an unsigned iOS `Runner.app`, kept as workflow artifacts for 30 days. The build number is the run number.
+- `agent.yml` runs on PRs and pushes to `main` that touch `agents/voice/` or the pnpm workspace files: typecheck and tests, then on `main` only, `lk agent deploy` to LiveKit Cloud once the LiveKit secrets and `agents/voice/livekit.toml` exist (see docs/livekit.md).
 - `api.yml` runs on PRs and pushes to `main` that touch `workers/api/` or the pnpm workspace files: typecheck and tests, then on `main` only, a deploy of `workers/api` once they pass.
 
 ## Deploy
 
-Merging to `main` deploys the Worker through the shared `build40for40/actions` deploy step, after its tests pass. It needs the `CLOUDFLARE_API_TOKEN` org secret, and passes `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY` to the Worker as secrets when those org secrets exist. Without the token the workflow still tests and skips the deploy. PRs never deploy.
+Merging to `main` deploys the Worker through the shared `build40for40/actions` deploy step, after its tests pass. It needs the `CLOUDFLARE_API_TOKEN` org secret, and passes `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY` and the three `LIVEKIT_*` keys to the Worker as secrets when those org secrets exist. Without the token the workflow still tests and skips the deploy. PRs never deploy.
 
 ## Getting it on phones
 
