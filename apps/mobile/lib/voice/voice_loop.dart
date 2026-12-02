@@ -104,11 +104,12 @@ class VoiceLoopSettings {
 /// wake word: it's a phone call, so everything they say goes to the handler,
 /// the handler's reply is spoken sentence by sentence while it streams, stop
 /// words cut the handler off, and silence makes the handler check in. Works
-/// with any [AudioIO], [SpeechToText] and [TextToSpeech].
+/// with any [AudioIO], [SpeechToText] and [TextToSpeech]. Without a
+/// [SpeechToText] it only speaks: the mic stays closed and they type.
 class VoiceLoop {
   VoiceLoop({
     required this._audio,
-    required this._speechToText,
+    this._speechToText,
     required this._textToSpeech,
     required this._session,
     this.settings = const VoiceLoopSettings(),
@@ -120,7 +121,7 @@ class VoiceLoop {
 
   final AudioIO _audio;
   final SoundBank? _sounds;
-  final SpeechToText _speechToText;
+  final SpeechToText? _speechToText;
   final TextToSpeech _textToSpeech;
   final MissionSession _session;
   final DateTime Function() _clock;
@@ -161,28 +162,34 @@ class VoiceLoop {
 
   bool get running => _running;
 
-  /// Opens the mic and starts listening. Speaks whatever the handler has
-  /// already said of the current reply.
+  /// Whether the mic is open on this call, rather than speaking only.
+  bool get listens => _speechToText != null;
+
+  /// Opens the mic and starts listening, when it has ears. Speaks whatever
+  /// the handler has already said of the current reply.
   Future<void> start() async {
     if (_running || _state.status == VoiceStatus.starting) return;
     _emit(const VoiceState(status: VoiceStatus.starting));
     try {
-      if (!await _audio.requestPermission()) {
+      final ears = _speechToText;
+      if (ears != null && !await _audio.requestPermission()) {
         throw const VoiceException('Microphone permission was refused');
       }
-      await _speechToText.init();
+      await ears?.init();
       await _textToSpeech.init();
-      final mic = await _audio.startCapture(
-        sampleRate: _speechToText.sampleRate,
-        echoCancel: settings.echoCancel,
-      );
+      final mic = ears == null
+          ? null
+          : await _audio.startCapture(
+              sampleRate: ears.sampleRate,
+              echoCancel: settings.echoCancel,
+            );
       _running = true;
       _consumed = 0;
       _muted = false;
       _splitter.clear();
-      _speech = _speechToText.events.listen(_onSpeech);
+      _speech = ears?.events.listen(_onSpeech);
       _replies = _session.states.listen(_onSession);
-      _mic = mic.listen(_onAudio);
+      _mic = mic?.listen(_onAudio);
       _onSession(_session.state);
     } on Object catch (e) {
       _running = false;
@@ -235,11 +242,13 @@ class VoiceLoop {
     _mic = _speech = _replies = null;
     _hearing = false;
     _pending = null;
+    final ears = _speechToText;
+    if (ears == null) return;
     await _audio.stopCapture();
-    _speechToText.reset();
+    ears.reset();
   }
 
-  void _onAudio(Float32List samples) => _speechToText.accept(samples);
+  void _onAudio(Float32List samples) => _speechToText?.accept(samples);
 
   bool get _handlerAudible {
     if (_playing) return true;
@@ -303,6 +312,7 @@ class VoiceLoop {
   /// After a quiet spell, has the handler check they're still there.
   void _scheduleQuietCheck() {
     if (!_running ||
+        !listens ||
         _quietTimer != null ||
         _hearing ||
         _handlerSpeaking ||

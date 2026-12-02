@@ -7,24 +7,6 @@ import 'package:flutter/painting.dart';
 /// where the handler's pre-rendered voice will go.
 enum LineRung { checkIn, slot, nudge, finalCall, callBack, debrief, standDown }
 
-/// How a handler sounds through the phone's own text to speech, the fallback
-/// when the Worker's character voice can't be reached.
-class HandlerVoice {
-  const HandlerVoice({
-    this.language = 'en-GB',
-    this.rate = 0.5,
-    this.pitch = 1.0,
-  });
-
-  final String language;
-
-  /// flutter_tts's scale, where 0.5 is each platform's normal pace.
-  final double rate;
-
-  /// 1.0 is the voice's own pitch.
-  final double pitch;
-}
-
 /// What a handler says in notifications. Each rung has a pool, and a
 /// mission never repeats a line while its pool lasts. Lines can use
 /// `{codename}`, `{objective}` and `{time}` (the last safe moment, UK time).
@@ -69,7 +51,6 @@ class Handler {
     required this.tagline,
     required this.callLabel,
     required this.color,
-    required this.voice,
     required this.lines,
     this.ritual,
   });
@@ -88,8 +69,6 @@ class Handler {
   final String callLabel;
   final Color color;
 
-  /// The on-device fallback voice.
-  final HandlerVoice voice;
   final HandlerLines lines;
   final HandlerRitual? ritual;
 }

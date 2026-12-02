@@ -4,18 +4,17 @@ The mission call can run two ways. The original is still the default, and the Li
 
 | | `worker` (default) | `livekit` |
 | --- | --- | --- |
-| Ears | Moonshine on the phone (`sherpa_onnx`) | Whatever the stack uses, on the server |
+| Ears | None: they type or tap quick replies | Whatever the stack uses, on the server |
 | Brain | Claude, one `POST /missions/turn` per turn over SSE | The stack's model, in a LiveKit agent |
-| Mouth | ElevenLabs a sentence at a time through `POST /speech`, phone voice as fallback | Streamed from the agent over WebRTC |
-| Talking over the handler | Stop words only, half duplex | Real barge-in, with echo cancellation from WebRTC |
-| Works with no earpiece download | Yes, as text | Yes, nothing to download |
+| Mouth | ElevenLabs a sentence at a time through `POST /speech`, shown and not spoken when that fails | Streamed from the agent over WebRTC |
+| Talking over the handler | Typing over her stops her | Real barge-in, with echo cancellation from WebRTC |
 
 ## What was there before
 
 There was never an ElevenLabs conversational SDK in the app. The call was a loop we built ourselves, so that's what the first adapter wraps:
 
 - `MissionSession` holds the transcript and streams each handler turn from the Worker for a stage: `capture`, `check_in` or `final`.
-- `VoiceLoop` opens the mic, feeds Moonshine, splits the streaming reply into sentences, has each one synthesised and plays them in order. Interrupting is by stop word ("hold on", "wait"), because the mic mostly hears the handler while it talks.
+- `VoiceLoop` splits the streaming reply into sentences, has each one synthesised and plays them in order. It used to open the mic and feed Moonshine on the phone, interrupted by stop words. That has gone, so the original call only speaks.
 - The system prompt is built on the Worker for every turn in layers: `CORE`, the cast, the stage brief and the live facts. Each stage has one tool (`file_mission`, `end_call`, `close_mission`), and a call ends when the handler uses it. History is the list of lines the phone sends back each turn.
 
 All of the prompt layers, the stage tools and the checks on what the handler files are reused as they are. Only the transport and the models are new.
@@ -71,7 +70,7 @@ Models inside a stack are env vars on the agent: `GEMINI_LIVE_MODEL`, `GEMINI_LI
 
 ## On the landing page
 
-The landing page at build40for40.com/spectrum/ has a live briefing call with Mum, so anyone can try her without installing the app. It's plain JavaScript (`workers/api/landing/spectrum/call.js`), not a Flutter web build: the app's phone-only parts (Moonshine, local alarms, the mission store) don't run in a browser, and the call only needs a LiveKit room, which `livekit-client` gives the page for one script tag.
+The landing page at build40for40.com/spectrum/ has a live briefing call with Mum, so anyone can try her without installing the app. It's plain JavaScript (`workers/api/landing/spectrum/call.js`), not a Flutter web build: the app's phone-only parts (local alarms, the mission store) don't run in a browser, and the call only needs a LiveKit room, which `livekit-client` gives the page for one script tag.
 
 - **Call Mum now** loads `livekit-client` from jsdelivr, pinned with an integrity hash, only when it's tapped, so the page stays light for everyone who doesn't.
 - It asks for the mic, then posts `{handler: "mum", stage: "capture", now, demo: true}` to `POST /calls` with a random install id kept in local storage. The page and the API are the same Worker, so there's no CORS.
@@ -112,7 +111,7 @@ day21.call_metrics {"provider":"livekit","seconds":94,"connect_ms":812,"first_au
 - `response_ms`: them going quiet to the handler starting to speak.
 - `interruption_ms`: them talking over the handler to the handler stopping.
 
-Read it with `flutter logs`. Run the same mission on the same phone and network with and without `DAY21_VOICE=livekit` to compare. One caveat: the original only knows they've stopped talking once Moonshine's endpointing fires, so its `response_ms` starts later than LiveKit's and flatters it a little.
+Read it with `flutter logs`. Run the same mission on the same phone and network with and without `DAY21_VOICE=livekit` to compare.
 
 The agent logs the server's view as JSON lines, read with `lk agent logs`: `day21.call_started`, `day21.tool`, `day21.tool_refused`, `day21.error`, and `day21.call_ended` with the stack, the minutes, `response_ms`, `interruption_ms`, model time to first token and TTS time to first byte as p50 and p95, plus the session's token and character usage. Cost per minute is that usage at each provider's price, divided by `minutes`, plus LiveKit's own agent and Inference minutes.
 
@@ -129,4 +128,3 @@ The agent logs the server's view as JSON lines, read with `lk agent logs`: `day2
 - Bluetooth headsets, and moving between Wi-Fi and mobile data mid call.
 - The call with the screen locked and the app in the background. iOS has the audio background mode. Android has no foreground service for the mic yet, and the original call has the same gap.
 - Whether each model uses its stage's tool as reliably as on the original call. The evals in `workers/api/evals` only cover the Worker's turns. Claude Haiku sometimes says a line before `file_mission` where the brief asks for the tool alone, which is harmless on a live call but worth comparing with Sonnet (`CLAUDE_MODEL`), the model the prompts were tuned on.
-- The iOS microphone prompt says speech is turned into text on the phone. That stops being true on a LiveKit call and needs new wording before this ships to anyone.

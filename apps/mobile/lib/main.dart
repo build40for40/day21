@@ -17,7 +17,6 @@ import 'ui/mission_screen.dart';
 import 'ui/ready_screen.dart';
 import 'ui/theme.dart';
 import 'voice/cloud/worker_text_to_speech.dart';
-import 'voice/fallback_text_to_speech.dart';
 import 'voice/voice.dart';
 
 Future<void> main() async {
@@ -32,15 +31,11 @@ Future<void> main() async {
     store: store,
     api: api,
     escalation: escalation,
-    voice: Voice.fromConfig(
-      VoiceConfig.fromEnvironment(),
-      characterVoice: (handler, fallback) => FallbackTextToSpeech(
-        primary: WorkerTextToSpeech(
-          base: apiBase,
-          handler: handler.id,
-          installId: () => store.installId,
-        ),
-        fallback: fallback,
+    voice: Voice.speaker(
+      characterVoice: (handler) => WorkerTextToSpeech(
+        base: apiBase,
+        handler: handler.id,
+        installId: () => store.installId,
       ),
     ),
   );

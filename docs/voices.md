@@ -11,7 +11,7 @@ What's wired for the handlers' voices, what a human still has to do with an Elev
 | Voices, stings, greetings and line pools | `workers/api/src/voices.json` | Four handlers written. Mum is registered, Tally, Bernie and Thistle are not |
 | The app's line pools | `apps/mobile/lib/handlers/handlers.dart` | Mum, 8 lines per rung, mirroring `voices.json` |
 | Live speech | `POST /day21/api/v1/speech` in `workers/api/src/speech.ts` | Answers 503 `speech_offline` until the key is set |
-| The handler's voice in the call | `lib/voice/cloud/worker_text_to_speech.dart` inside `lib/voice/fallback_text_to_speech.dart`, passed as `characterVoice` in `lib/main.dart` | Wired. Falls back to the phone's voice today, because of the 503 |
+| The handler's voice in the call | `lib/voice/cloud/worker_text_to_speech.dart`, passed as `characterVoice` in `lib/main.dart` | Wired. A sentence that fails is shown, not spoken |
 | Pre-rendered audio | `scripts/prerender-voices.mjs` | Dry run works. Nothing rendered, nothing bundled |
 | Voiced notification channels | `bundledSounds` in `lib/escalation/alerts.dart` | Empty until the audio exists |
 
@@ -45,14 +45,12 @@ Tally, Bernie and Thistle want a designed voice. Their `Voice Design` candidate 
 - Text is capped at 300 characters, and anything in square brackets is stripped.
 - Only registered handlers are accepted. The voice id never comes from the client.
 - Its limits are counted apart from the brief and turn limits, so a chatty call can't use up the Claude quota: 40 sentences a minute per IP and 300 per UK day per install. That is a cap on requests, at most 90,000 characters a day per install, not the character budget the research suggested, because the `Limiter` counts hits.
-- Errors are JSON: 503 `speech_offline` with no key, 502 `speech_unreachable` when ElevenLabs fails, 429 `rate_limited` or `daily_cap`, 400 for a bad body. The app treats every one of them the same way and uses the phone's voice.
+- Errors are JSON: 503 `speech_offline` with no key, 502 `speech_unreachable` when ElevenLabs fails, 429 `rate_limited` or `daily_cap`, 400 for a bad body. The app treats every one of them the same way: the sentence stays on screen unspoken.
 - Numbers are not normalised. The research suggested `apply_text_normalization`, but it wasn't confirmed to work with Flash, so the call rules keep telling Claude to write times in words instead.
 
 ### In the app
 
-`FallbackTextToSpeech` gives the Worker 2.5 seconds per sentence. On an error or a slow answer it speaks that sentence with the phone's voice, and after three misses in a row it stops asking for the rest of the call. `VoiceLoop` is unchanged.
-
-Expect the voice to change mid call when a sentence falls back. That is the trade for never going silent.
+`WorkerTextToSpeech` asks the Worker for each sentence in turn. There is no fallback to the phone's own voice, on purpose: it sounded terrible. A sentence that errors is skipped, and its words are on screen anyway, so a call with no speech key is a typed call in her words.
 
 ## Steps for a human with a key
 

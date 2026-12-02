@@ -7,7 +7,6 @@ import '../services.dart';
 import 'bezel.dart';
 import 'call_screen.dart';
 import 'debug_panel.dart';
-import 'earpiece_card.dart';
 import 'handler_picker_screen.dart';
 import 'theme.dart';
 
@@ -57,9 +56,7 @@ class ReadyScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: text.bodyLarge?.copyWith(color: Spectrum.muted),
             ),
-            const SizedBox(height: 24),
-            EarpieceCard(controller: controller),
-            const SizedBox(height: 8),
+            const SizedBox(height: 32),
             FilledButton.icon(
               key: const Key('brief'),
               onPressed: () =>

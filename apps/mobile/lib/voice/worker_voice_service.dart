@@ -10,10 +10,9 @@ import 'voice_service.dart';
 
 const doneWords = "It's done.";
 
-/// The original call: speech is recognised on the phone, each turn goes to
-/// the Worker for Claude's reply, and the reply is spoken a sentence at a
-/// time. Without [voice], before its models are downloaded, or on a typed
-/// call, it's text.
+/// The original call: they type, each turn goes to the Worker for Claude's
+/// reply, and the reply is spoken a sentence at a time in the handler's
+/// voice. Without [voice], or on a typed call, it's text only.
 class WorkerVoiceService implements VoiceService {
   WorkerVoiceService({
     required ApiClient api,
@@ -75,7 +74,7 @@ class WorkerVoiceService implements VoiceService {
   Future<void> connect() async {
     _calls = _session.states.listen((_) => _publish());
     final voice = this.voice;
-    if (!setup.typed && voice != null && await voice.isReady()) {
+    if (!setup.typed && voice != null) {
       final handler = handlerById(setup.handlerId);
       final loop = _loop = voice.loopFor(_session, handler);
       _voiceStates = loop.states.listen((_) => _publish());
@@ -102,7 +101,7 @@ class WorkerVoiceService implements VoiceService {
   @override
   Future<void> setMuted(bool muted) async {
     final loop = _loop;
-    if (loop == null || muted == _muted) return;
+    if (loop == null || !loop.listens || muted == _muted) return;
     _muted = muted;
     await (muted ? loop.stop() : loop.start());
     _publish();
@@ -173,14 +172,15 @@ class WorkerVoiceService implements VoiceService {
     final call = _session.state;
     final loop = _loop;
     final voice = loop?.state ?? const VoiceState();
-    final handsFree = loop != null;
-    final micTrouble = voice.status == VoiceStatus.failed;
+    final handsFree = loop?.listens ?? false;
+    final voiceTrouble = voice.status == VoiceStatus.failed;
+    final micTrouble = handsFree && voiceTrouble;
     final starting =
         voice.status == VoiceStatus.starting ||
         (call.phase == CallPhase.ringing && !handsFree);
 
     final AssistantActivity assistant;
-    if (handsFree && !micTrouble && !_muted) {
+    if (loop != null && !voiceTrouble && !_muted) {
       assistant = switch (voice.status) {
         VoiceStatus.thinking => AssistantActivity.thinking,
         VoiceStatus.speaking => AssistantActivity.speaking,
