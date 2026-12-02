@@ -38,34 +38,41 @@ export default defineAgent({
     let caller: Awaited<ReturnType<JobContext["waitForParticipant"]>> | undefined;
     const agent = new HandlerAgent({
       instructions: call.instructions,
-      tools: {
-        [call.tool.name]: llm.tool({
-          description: call.tool.description,
-          parameters: call.tool.inputSchema,
-          execute: async (input: Record<string, unknown>, { ctx: run }) => {
-            run.disallowInterruptions();
-            try {
-              await ctx.room.localParticipant!.performRpc({
-                destinationIdentity: caller!.identity,
-                method: TOOL_RPC,
-                payload: JSON.stringify({ name: call.tool.name, input }),
-              });
-            } catch (e) {
-              const code = (e as { code?: number }).code;
-              log("tool_refused", { ...base, name: call.tool.name, code });
-              if (code === TOOL_INVALID) throw new llm.ToolError(`${(e as Error).message} Fix the input and call ${call.tool.name} again.`);
-              throw new llm.ToolError("The app couldn't take that just now. Tell them there's a fault on the line and ask them to say it once more.");
-            }
-            log("tool", { ...base, name: call.tool.name });
-            // Capture's read-back is what they hear: a pipeline says it word for
-            // word, and a realtime model is handed it to say.
-            const readBack = typeof input.read_back === "string" ? input.read_back.trim() : "";
-            if (readBack && stack.kind === "realtime") return `Filed. Now say this to them, word for word, and nothing else: ${stripCues(readBack)}`;
-            if (readBack) session.say(readBack, { allowInterruptions: false });
-            throw new voice.StopResponse();
-          },
-        }),
-      },
+      tools: Object.fromEntries(
+        call.tools.map((tool) => [
+          tool.name,
+          llm.tool({
+            description: tool.description,
+            parameters: tool.inputSchema,
+            execute: async (input: Record<string, unknown>, { ctx: run }) => {
+              run.disallowInterruptions();
+              let answer: string;
+              try {
+                answer = await ctx.room.localParticipant!.performRpc({
+                  destinationIdentity: caller!.identity,
+                  method: TOOL_RPC,
+                  payload: JSON.stringify({ name: tool.name, input }),
+                });
+              } catch (e) {
+                const code = (e as { code?: number }).code;
+                log("tool_refused", { ...base, name: tool.name, code });
+                if (code === TOOL_INVALID) throw new llm.ToolError(`${(e as Error).message} Fix the input and call ${tool.name} again.`);
+                throw new llm.ToolError("The app couldn't take that just now. Tell them there's a fault on the line and ask them to say it once more.");
+              }
+              log("tool", { ...base, name: tool.name });
+              // A tool that doesn't end the turn (the daily guide's tick_item)
+              // gives the handler what the phone answered, and the call goes on.
+              if (!tool.ends) return answer;
+              // Capture's read-back is what they hear: a pipeline says it word for
+              // word, and a realtime model is handed it to say.
+              const readBack = typeof input.read_back === "string" ? input.read_back.trim() : "";
+              if (readBack && stack.kind === "realtime") return `Filed. Now say this to them, word for word, and nothing else: ${stripCues(readBack)}`;
+              if (readBack) session.say(readBack, { allowInterruptions: false });
+              throw new voice.StopResponse();
+            },
+          }),
+        ]),
+      ),
     });
 
     let userStoppedAt: number | null = null;

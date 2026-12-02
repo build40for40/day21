@@ -5,7 +5,8 @@ export interface LiveKitConfig {
   apiSecret: string;
 }
 
-export type LiveKitEnv = Omit<Env, "LIVEKIT_AGENT_NAME" | "VOICE_STACK" | "DEMO_CALLS_PER_DAY"> & {
+export type LiveKitEnv = Omit<Env, "LIVEKIT_AGENT_NAME" | "VOICE_STACK" | "DEMO_CALLS_PER_DAY" | "DAY23_API"> & {
+  DAY23_API?: string;
   LIVEKIT_URL?: string;
   LIVEKIT_API_KEY?: string;
   LIVEKIT_API_SECRET?: string;

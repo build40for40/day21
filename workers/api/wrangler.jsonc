@@ -3,6 +3,9 @@
   "name": "day21-api",
   "account_id": "9b4d3e616e55585a0ae844f424717b43",
   "compatibility_date": "2026-11-04",
+  // The daily guide fetches the Day 23 Worker on this same zone. Without this flag a same-zone
+  // fetch skips that Worker and goes to the origin.
+  "compatibility_flags": ["global_fetch_strictly_public"],
   "main": "src/index.ts",
   "secrets": {
     "required": ["ANTHROPIC_API_KEY"]
@@ -20,7 +23,9 @@
   // which models it speaks with (a key of the stack table in agents/voice/src/stacks.ts).
   // LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are secrets, and /calls is off without them.
   // DEMO_CALLS_PER_DAY caps the landing page's live calls across every visitor; 0 closes the demo.
-  "vars": { "LIVEKIT_AGENT_NAME": "day21-voice", "VOICE_STACK": "claude-elevenlabs", "DEMO_CALLS_PER_DAY": "100" },
+  // DAY23_API is the Day 23 to-do list the daily guide reads and ticks (landing/spectrum/daily.html).
+  // Locally, put DAY23_API=http://localhost:8787/day23/api/v1 (or the fake's address) in .dev.vars.
+  "vars": { "LIVEKIT_AGENT_NAME": "day21-voice", "VOICE_STACK": "claude-elevenlabs", "DEMO_CALLS_PER_DAY": "100", "DAY23_API": "https://build40for40.com/day23/api/v1" },
   "durable_objects": {
     "bindings": [{ "name": "LIMITER", "class_name": "Limiter" }]
   },

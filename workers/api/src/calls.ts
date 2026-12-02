@@ -1,3 +1,4 @@
+import { handleDailyCall, handleDailyTool, type DailyEnv } from "./daily";
 import { HttpError, error, instant, isPlainObject, json, readJson } from "./http";
 import { checkDemoLimits, checkLimits, installId } from "./limits";
 import { LiveKitError, dispatchAgent, joinToken, liveKitConfig, type LiveKitEnv } from "./livekit";
@@ -35,7 +36,8 @@ export interface CallBrief {
   /** Which models speak: a key of the agent's stack table. */
   stack: string;
   handler: string;
-  stage: Stage;
+  /** A Spectrum stage, or `daily` for the Day 23 guide. */
+  stage: Stage | "daily";
   /** The whole system prompt, the same layers a turn gets: core, cast, stage and the live facts. */
   instructions: string;
   /** What the handler hears in place of a first line from the person, the same cue a turn uses. */
@@ -44,6 +46,13 @@ export interface CallBrief {
   ritual: string;
   /** The stage's one tool. The agent hands each use of it to the phone, which has `POST /calls/tool` check it. */
   tool: { name: string; description: string; input_schema: unknown };
+  /**
+   * Every tool on the call, when there's more than one (the daily guide's
+   * `tick_item` and `end_call`). A tool that doesn't end the call hands what
+   * `POST /calls/tool` said back to the handler as its result. Agents that
+   * predate it use `tool` alone.
+   */
+  tools?: { name: string; description: string; input_schema: unknown; ends: boolean }[];
   /** The handler's ElevenLabs voice, for stacks that speak through it. */
   elevenlabs_voice_id: string | null;
   max_minutes: number;
@@ -77,12 +86,16 @@ export function callBrief(turn: TurnRequest, stack: string, maxMinutes = MAX_CAL
  * `demo: true` is the landing page: a briefing only, on the Worker's stack,
  * with a short line and its own daily caps. `DEMO_CALLS_PER_DAY` of 0 closes it.
  */
-export async function handleCall(request: Request, env: LiveKitEnv): Promise<Response> {
+export async function handleCall(request: Request, env: LiveKitEnv & DailyEnv): Promise<Response> {
   const config = liveKitConfig(env);
   if (!config) throw new HttpError(503, "calls_offline", { message: "Live calls are off until the server has its LiveKit keys." });
   await checkLimits(env, request, installId(request));
 
   const body = await readJson(request, MAX_BODY);
+  // The Day 23 daily guide: Mum's voice on today's to-do list, none of the missions.
+  if (isPlainObject(body) && body.stage === "daily") {
+    return handleDailyCall(body, env, config, env.VOICE_STACK?.trim() || DEFAULT_VOICE_STACK, env.LIVEKIT_AGENT_NAME?.trim() || DEFAULT_AGENT_NAME);
+  }
   const parsed = parseTurnRequest(isPlainObject(body) ? { ...body, messages: [] } : body);
   const turn = { ...parsed, ritual: ritualFor(parsed.handler, parsed.stage, parsed.firstCall) };
   const asked = isPlainObject(body) ? body.stack : undefined;
@@ -135,9 +148,10 @@ export function toolEvent(stage: Stage, input: unknown, now: Date, deadline: Dat
  * the same checks and clock sums a turn applies. A 422 means the handler
  * should fix its input and try again.
  */
-export async function handleCallTool(request: Request, env: Pick<Env, "LIMITER">): Promise<Response> {
+export async function handleCallTool(request: Request, env: Pick<Env, "LIMITER"> & DailyEnv): Promise<Response> {
   await checkLimits(env, request, installId(request));
   const body = await readJson(request, MAX_BODY);
+  if (isPlainObject(body) && body.stage === "daily") return handleDailyTool(body, env);
   if (!isPlainObject(body) || !isStage(body.stage)) throw new HttpError(400, "invalid_tool", { message: "Send {stage, now, input}." });
   const now = instant(body, "now", "invalid_tool");
   const deadline = body.deadline === undefined ? undefined : instant(body, "deadline", "invalid_tool");
