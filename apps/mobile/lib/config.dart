@@ -7,9 +7,10 @@ final apiBase = Uri.parse(
   ),
 );
 
-/// Which provider carries the mission call. `worker` is the original: speech
-/// recognised on the phone and one Worker turn at a time. `livekit` is a live
-/// room with the voice agent: `--dart-define=DAY21_VOICE=livekit`.
+/// Which provider carries the mission call. `worker` is the original: one
+/// Worker turn at a time, spoken in the handler's voice and answered by
+/// typing. `livekit` is a live room with the voice agent, which listens:
+/// `--dart-define=DAY21_VOICE=livekit`.
 const voiceProvider = String.fromEnvironment(
   'DAY21_VOICE',
   defaultValue: 'worker',

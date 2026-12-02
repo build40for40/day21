@@ -10,7 +10,6 @@ import '../services.dart';
 import 'bezel.dart';
 import 'call_screen.dart';
 import 'debug_panel.dart';
-import 'earpiece_card.dart';
 import 'theme.dart';
 
 /// The live mission: its title and goal, a big countdown to the deadline,
@@ -206,8 +205,6 @@ class _MissionScreenState extends State<MissionScreen> {
                   ),
                 ),
             ],
-            const SizedBox(height: 20),
-            EarpieceCard(controller: _c),
           ],
         ),
       ),

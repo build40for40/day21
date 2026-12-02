@@ -15,6 +15,7 @@ import '../support/fixtures.dart';
 class FakeAudio implements AudioIO {
   final played = <int>[];
   final mic = StreamController<Float32List>.broadcast();
+  var micOpened = false;
 
   @override
   Future<bool> requestPermission() async => true;
@@ -23,7 +24,10 @@ class FakeAudio implements AudioIO {
   Future<Stream<Float32List>> startCapture({
     required int sampleRate,
     required bool echoCancel,
-  }) async => mic.stream;
+  }) async {
+    micOpened = true;
+    return mic.stream;
+  }
 
   @override
   Future<void> stopCapture() async {}

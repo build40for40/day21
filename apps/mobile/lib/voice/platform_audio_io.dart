@@ -6,7 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-import '../audio_io.dart';
+import 'audio_io.dart';
 
 /// The mic through `record` (16-bit PCM, voice communication source and
 /// speakerphone on Android, voice processing on iOS when [startCapture] asks

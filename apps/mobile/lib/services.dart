@@ -65,7 +65,7 @@ class Services {
   final ApiClient api;
   final Escalation escalation;
 
-  /// Null where on-device speech isn't available: the call runs as text.
+  /// The handler's voice on the original call. Null runs it as text.
   final Voice? voice;
 
   /// Replaces every real call when set.

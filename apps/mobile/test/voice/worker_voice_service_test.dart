@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_api.dart';
 import '../support/fixtures.dart';
-import 'voice_loop_test.dart' show FakeAudio, FakeEars, FakeMouth, FakeSounds;
+import 'voice_loop_test.dart' show FakeAudio, FakeMouth, FakeSounds;
 
 WorkerVoiceService service(FakeWorker worker, {String stage = 'check_in'}) =>
     WorkerVoiceService(
@@ -54,7 +54,7 @@ void main() {
     },
   );
 
-  test('on a spoken call it secures the line first, tells the handler, and keeps cues off the screen', () async {
+  test('on a spoken call it secures the line first, tells the handler, keeps cues off the screen and leaves the mic closed', () async {
     final worker = FakeWorker(
       turns: const [ScriptedTurn('Back in an hour. Mum out. [[click]]')],
     );
@@ -64,7 +64,6 @@ void main() {
       setup: CallSetup(handlerId: 'mum', stage: 'check_in', mission: maya()),
       voice: Voice(
         audio: audio,
-        speechToText: FakeEars(),
         textToSpeechFor: (_) => FakeMouth(),
         sounds: FakeSounds(),
       ),
@@ -78,6 +77,9 @@ void main() {
     expect(audio.played, contains('scrambler'.length));
     expect(call.state.lines.single.text, 'Back in an hour. Mum out.');
     expect(call.lastAssistantLine, 'Back in an hour. Mum out.');
+    expect(audio.micOpened, isFalse);
+    expect(call.state.handsFree, isFalse);
+    expect(call.state.canType, isTrue);
     await call.dispose();
   });
 

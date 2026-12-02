@@ -1,7 +1,6 @@
-/// Rewrites numbers, fractions, times and units as words. sherpa_onnx's
-/// Kokoro and Kitten voices skip digits and symbols they can't read, so
-/// "bake at 200°C for 25 mins" would come out as "bake at for". The brain
-/// already writes speech-ready text; this catches what slips through.
+/// Rewrites numbers, fractions, times and units as words, so a voice never
+/// skips or garbles digits and symbols it can't read. The brain already
+/// writes speech-ready text; this catches what slips through.
 String speakable(String text) {
   var s = text.replaceAllMapped(
     RegExp(r'(\d),(\d{3})\b'),
