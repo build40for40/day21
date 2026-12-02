@@ -21,6 +21,7 @@
     "../src/limits.ts",
     "../src/livekit.ts",
     "../src/speech.ts",
+    "../src/daily.ts",
     "results"
   ]
 }

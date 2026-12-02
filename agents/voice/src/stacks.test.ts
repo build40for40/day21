@@ -11,6 +11,7 @@ const call: CallBrief = {
   opening: "Speak first.",
   ritual: "",
   tool: { name: "close_mission", description: "Closes the task.", inputSchema: { type: "object", properties: {} } },
+  tools: [{ name: "close_mission", description: "Closes the task.", inputSchema: { type: "object", properties: {} }, ends: true }],
   elevenlabsVoiceId: "fake-voice-id",
   maxMinutes: 45,
 };
