@@ -1,0 +1,209 @@
+{
+  "version": "1.0",
+  "name": {
+    "app": "Spectrum",
+    "direction": "Black Tie",
+    "handler": "Mum",
+    "user": "Agent"
+  },
+  "frame": {
+    "who": "Adults, 18 and over, at the heavy end of ADHD, where normal reminders already fail. Anyone with one high stakes thing they keep forgetting.",
+    "what": "A spy themed phone app. You brief Mum, head of the spy section, on the one thing you can't miss in the next 24 hours. She rings on a schedule to check in, and once more two minutes before the deadline.",
+    "where": "On an Android phone first, as full screen calls that take over the screen. The landing page lives at build40for40.com/spectrum.",
+    "when": "Whenever several tasks compete for attention and the urgent one is about to get dropped: fuel, school pickups, important papers, cancelling the dog food subscription.",
+    "why": "A distraction went rogue and intercepted your attention. A game with a handler who is on your side makes the urgent task the most urgent one, without making it so urgent you drop everything else.",
+    "feeling": "Calm, quiet and a little bit glamorous. A secure line at night, not an alarm."
+  },
+  "idea": {
+    "metaphor": "A case file at night, read by brass lamplight",
+    "summary": "Spectrum is a top secret agency, and your chore is the mission. Everything looks like a well kept file: black paper, bone type, thin blueprint lines and one line of brass for what matters most.",
+    "tagline": "That thing you keep forgetting to do? It's your mission now.",
+    "subline": "Welcome to Spectrum, a top secret agency. One chore at a time.",
+    "never": [
+      "Anything borrowed from spy films or TV, including the two famous film phrases",
+      "Guns, gadgets, maps or explosions",
+      "Shame, streaks or angry escalation",
+      "A to-do list. It's one mission at a time",
+      "Gendered or descriptive words for the Agent"
+    ]
+  },
+  "principles": {
+    "items": [
+      "One mission, one deadline, one thing in brass.",
+      "Black does most of the work. Colour is a signal, not decoration.",
+      "Headlines are a few big words in Newsreader. Everything else is typed in IBM Plex Mono.",
+      "Mum is on your side: funny about the clock, never about you.",
+      "Quieter as it gets urgent. Shorter lines, not louder ones.",
+      "Phone first. Everything public works at 390px wide."
+    ]
+  },
+  "logo": {
+    "summary": "The ring mark beside the word SPECTRUM in brass Plex Mono capitals. The mark is the Bezel in miniature: a faint bone ring with a brass arc from twelve to three.",
+    "files": [
+      { "file": "logo/spectrum-mark.svg", "use": "The ring alone: app icon, favicon, avatars" },
+      { "file": "logo/spectrum-wordmark.svg", "use": "The ring and the name, on black" }
+    ],
+    "rules": [
+      "Only ever on black or the surface grey.",
+      "The word is IBM Plex Mono Medium, capitals, tracked at 0.14em, in brass.",
+      "The arc always starts at twelve and runs clockwise.",
+      "Leave clear space of at least the ring's height on every side."
+    ]
+  },
+  "colour": {
+    "palette": [
+      { "name": "Black", "hex": "#0B0B0C", "token": "black", "use": "Every background. The call screen is nothing else." },
+      { "name": "Surface", "hex": "#18181B", "token": "surface", "use": "Cards, fields and sheets on black" },
+      { "name": "Raised", "hex": "#26262A", "token": "raised", "use": "Your side of a chat, pressed states" },
+      { "name": "Bone", "hex": "#F1EEE7", "token": "bone", "use": "Type, and the main button" },
+      { "name": "Muted", "hex": "#9C998F", "token": "muted", "use": "Secondary type and hints" },
+      { "name": "Blue", "hex": "#8FB0D6", "token": "blue", "use": "Blueprint: section lines, labels, times, the ring's ticks" },
+      { "name": "Brass", "hex": "#C9A55C", "token": "brass", "use": "The one thing that matters: codenames, the deadline marker, actions" },
+      { "name": "Red", "hex": "#B4483C", "token": "red", "use": "Errors and the closing stamp only" }
+    ],
+    "lines": [
+      { "name": "Rule", "value": "rgba(143,176,214,0.30)", "token": "rule", "use": "Thin lines between sections in the app" },
+      { "name": "Grid", "value": "rgba(132,170,214,0.06)", "token": "grid", "use": "The hero's fine 24px blueprint grid" },
+      { "name": "Grid major", "value": "rgba(132,170,214,0.14)", "token": "grid-major", "use": "The hero's 120px grid and case file borders" }
+    ],
+    "proportions": {
+      "base": 85,
+      "anchor": 10,
+      "accent": 5,
+      "note": "Black and surface are the base, bone and blue the anchor, brass the accent. If brass is more than a line or two on a screen, something isn't the one thing any more."
+    },
+    "rules": [
+      "One line of brass per screen: the codename, the deadline marker or the main action.",
+      "Blue is for structure and information, never for buttons.",
+      "Red only for errors and the Mission completed stamp.",
+      "The blueprint grid is for the landing page hero only, never in the app."
+    ],
+    "never": [
+      "Light mode",
+      "Gradients, except the dark wash behind hero copy",
+      "Brass and blue side by side as equals",
+      "Red for urgency or warnings",
+      "Grid behind the call screen",
+      "Any colour not in the palette"
+    ],
+    "contrast": [
+      { "text": "Bone", "on": "Black", "ratio": 16.9, "use": "All body type" },
+      { "text": "Black", "on": "Bone", "ratio": 16.9, "use": "The main button" },
+      { "text": "Blue", "on": "Black", "ratio": 8.7, "use": "Labels and times" },
+      { "text": "Brass", "on": "Black", "ratio": 8.4, "use": "Codenames and actions" },
+      { "text": "Muted", "on": "Black", "ratio": 6.9, "use": "Secondary type" },
+      { "text": "Bone", "on": "Surface", "ratio": 15.2, "use": "Type on cards" },
+      { "text": "Brass", "on": "Surface", "ratio": 7.6, "use": "Codenames on cards" },
+      { "text": "Bone", "on": "Red", "ratio": 4.6, "use": "Error banners" },
+      { "text": "Red", "on": "Black", "ratio": 3.6, "use": "The stamp only, large and never body text" }
+    ]
+  },
+  "typography": {
+    "faces": [
+      { "family": "Newsreader", "weight": 500, "use": "Headlines only, a few big words at a time: the hero, section titles, Mum's name, the codename on the file, the M avatar." },
+      { "family": "IBM Plex Mono", "weight": 500, "use": "Everything else: body, buttons, labels, codenames in small caps, times, countdowns and Mum's lines, typed like a transcript." }
+    ],
+    "scale": [
+      { "name": "Display", "family": "Newsreader", "weight": 500, "size": 54, "lineHeight": 1.05, "tracking": "-0.02em", "sample": "It's your mission now." },
+      { "name": "Headline", "family": "Newsreader", "weight": 500, "size": 32, "lineHeight": 1.1, "tracking": "-0.015em", "sample": "Silent Kibble" },
+      { "name": "Clock", "family": "IBM Plex Mono", "weight": 500, "size": 40, "lineHeight": 1, "tracking": "-0.025em", "sample": "11:20:04" },
+      { "name": "Voice", "family": "IBM Plex Mono", "weight": 500, "size": 15.5, "lineHeight": 1.45, "tracking": "0", "sample": "Agent, Mum here. What's landed on your desk?" },
+      { "name": "Body", "family": "IBM Plex Mono", "weight": 500, "size": 15, "lineHeight": 1.55, "tracking": "0", "sample": "Cancel the dog food subscription before it renews." },
+      { "name": "Button", "family": "IBM Plex Mono", "weight": 500, "size": 14, "lineHeight": 1, "tracking": "0.08em", "sample": "ENLIST IN SPECTRUM" },
+      { "name": "Label", "family": "IBM Plex Mono", "weight": 500, "size": 12, "lineHeight": 1.2, "tracking": "0.1em", "sample": "LATEST TIME TO START" }
+    ],
+    "rules": [
+      "Two typefaces, no third.",
+      "Only the Medium weight (500) of each. Both are bundled in apps/mobile/assets/fonts, so they work offline.",
+      "Labels and codenames are capitals with open tracking. Sentences never are.",
+      "Newsreader never runs longer than a line or two.",
+      "No italics."
+    ]
+  },
+  "imagery": {
+    "summary": "No photos and no illustrations. The app is the picture: real screens in a phone, the Bezel ring, and on the landing page a fine blueprint grid behind the hero.",
+    "rules": [
+      "Show the real app, in a phone, with a made up mission (Operation Silent Kibble).",
+      "The blueprint grid sits in the hero only, with nothing drawn on it.",
+      "No floor plans, maps, elevations, callouts or dimension lines.",
+      "A faint film grain over the page is fine. Nothing else on top."
+    ]
+  },
+  "components": {
+    "shapes": "Buttons and chips are full pills. Cards have 18px corners, the landing player 28px. Case file rows and stamps are nearly square (3px).",
+    "items": [
+      { "name": "Bezel", "spec": "Spectrum's ring, a dive watch bezel. Sixty blue ticks, a brass marker at twelve for the latest time to start, and a brass arc for the time left. A full ring is 12 hours. Closed in brass on a call or a finished mission. lib/ui/bezel.dart." },
+      { "name": "Primary button", "spec": "Bone pill, black Plex Mono, 54px tall in the app and 50px on the web. Capitals tracked at 0.08em on the web." },
+      { "name": "Ghost button", "spec": "Pill with a faint 1px outline and bone type." },
+      { "name": "Text button", "spec": "Brass type, no shape." },
+      { "name": "Label", "spec": "Small blue Plex Mono capitals above each block, like a field on a file. lib/ui/theme.dart." },
+      { "name": "Rule", "spec": "1px blueprint blue line at 30% between sections, with 40px of space." },
+      { "name": "Call screen", "spec": "Pure black, no grid, no rules. Mum's M avatar in Newsreader, her lines typed in mono." },
+      { "name": "Stamp", "spec": "Red outlined capitals tracked at 0.3em, rotated -8 degrees. Used once: Mission completed." }
+    ]
+  },
+  "layout": {
+    "spacing": [4, 8, 12, 16, 24, 32, 40, 56],
+    "radii": {
+      "file": "3px",
+      "card": "18px",
+      "player": "28px",
+      "pill": "999px"
+    },
+    "rules": [
+      "Phone first: 390px wide with no horizontal scroll.",
+      "Generous black space. One idea per screen.",
+      "Sections are separated by thin blue rules, never boxes.",
+      "Centre the call screen. Left align everything else."
+    ]
+  },
+  "motion": {
+    "rules": [
+      "Screens rise 6px and fade in over 0.35s.",
+      "The live mic and an incoming call pulse in brass rings, 1.8s.",
+      "The arc on the Bezel only ever shrinks towards twelve.",
+      "Everything stops for prefers-reduced-motion."
+    ]
+  },
+  "voice": {
+    "rules": [
+      "Informal and funny, never corporate. No dashes mid-sentence.",
+      "Mum is on your side, a bit fallible, and funny about the clock, never about you.",
+      "Always call the user Agent. Never a bare \"Mum.\" at the start of a line.",
+      "Name the task in plain words and end with a clear ask.",
+      "Escalation is shorter and quieter, never angrier. Disappointment is brief and comes with a way back.",
+      "If asked, Mum says yes plainly that she's an AI, then carries on in character."
+    ],
+    "samples": [
+      "Agent, this is your first mission. What's landed on your desk?",
+      "Agent, it's Mum. It's time. Do it now.",
+      "Clean work, Agent. Mum out.",
+      "You didn't forget because you don't care. A distraction went rogue."
+    ],
+    "buttons": ["Enlist in Spectrum", "Try the demo", "Start mission", "Stand down", "Brief the next one"],
+    "insteadOf": [
+      ["Reminder", "Mum checks in"],
+      ["Task", "Mission"],
+      ["Deadline", "Latest time to start"],
+      ["Cancel", "Stand down"],
+      ["Join the waitlist", "Enlist in Spectrum"]
+    ]
+  },
+  "audiences": {
+    "views": [
+      { "name": "The app", "spec": "Black, bone, blue rules and one line of brass. No grid. The call screen is pure black." },
+      { "name": "The landing page", "spec": "The same, plus the blueprint grid in the hero, the phone carousel, the live demo and the Previous missions case file." }
+    ]
+  },
+  "references": {
+    "liked": ["Black Tie: black, bone and one line of brass", "Dive watch bezels", "Typed case files and transcripts", "Poppy's app in a phone on the landing page"],
+    "disliked": ["Anything too clever to read", "Spy film pastiche", "Grids and maps for the sake of looking spy-like"]
+  },
+  "openQuestions": {
+    "items": [
+      "A proper logo. The ring mark is the stand-in.",
+      "Whether more handler packs (coach, politics) get their own colour or all wear brass.",
+      "App icon and store artwork, before any store submission."
+    ]
+  }
+}
